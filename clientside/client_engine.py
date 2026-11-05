@@ -41,7 +41,7 @@ SAFETY_SLEEP = 120
 # the overall limit recently (e.g. the shutdown was cancelled and the engine
 # restarted, or the computer was turned back on). Enforcement still checks the
 # limit and exceptions first, so this never shuts down by itself.
-RESUME_SAFETY_SLEEP = 20
+RESUME_SAFETY_SLEEP = 60
 SHUTDOWN_SOURCE = "time_limit"
 
 
