@@ -717,8 +717,8 @@ pre.json { background: var(--surface-2); border: 1px solid var(--border); border
                 </div>
                 <div class="row hero-quick" style="margin-top:16px">
                     <button class="btn soft sm" data-quick="OVERALL" data-secs="900">+15m</button>
-                    <button class="btn soft sm" data-quick="OVERALL" data-secs="1800">+30m</button>
                     <button class="btn soft sm" data-quick="OVERALL" data-secs="3600">+1h</button>
+                    <button class="btn soft sm" data-quick="OVERALL" data-secs="7200">+2h</button>
                     <button class="btn ghost sm" data-action="exception" data-app="OVERALL">Custom exception…</button>
                 </div>
             </div>
@@ -954,7 +954,7 @@ const TR = {
     'left': 'kaldı',
     'Loading…': 'Yükleniyor…',
     '+15m': '+15dk',
-    '+30m': '+30dk',
+    '+2h': '+2sa',
     '+1h': '+1sa',
     'Custom exception…': 'Özel istisna…',
     'Today at a glance': 'Bugüne kısa bakış',
@@ -2132,8 +2132,8 @@ function appCardHtml(a) {
         <div class="chips" style="margin-top:0">${exc}${pend}${zero}</div>
         <div class="quick">
             <button class="btn soft sm" data-quick="${n}" data-secs="900">${t('+15m')}</button>
-            <button class="btn soft sm" data-quick="${n}" data-secs="1800">${t('+30m')}</button>
             <button class="btn soft sm" data-quick="${n}" data-secs="3600">${t('+1h')}</button>
+            <button class="btn soft sm" data-quick="${n}" data-secs="7200">${t('+2h')}</button>
             <span class="spacer"></span>
             <button class="btn ghost sm" data-action="exception" data-app="${n}">${t('More…')}</button>
             <button class="btn ghost sm" data-action="edit-limit" data-app="${n}">${t('Edit')}</button>
