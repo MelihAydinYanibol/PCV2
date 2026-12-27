@@ -43,6 +43,8 @@ ParentalControlsV2/
 │   ├── widget.html           # Embeddable widget for homelab dashboards (/widget)
 │   ├── widget.py             # Read-only summary behind /api/widget/data
 │   ├── tv.py                 # Endpoints for the Android TV launcher (/api/tv/*)
+│   ├── tv_passkeys.py        # Passkey sign-in on the TV by QR code
+│   ├── tv_pass.html          # The page a phone opens from that QR code
 │   ├── .env.example          # Copy to .env and set DASHBOARD_PASSWORD + PRIMARY_API_TOKEN
 │   ├── dashboard.html        # Web dashboard UI
 │   ├── requirements.txt       # Python dependencies
@@ -272,6 +274,10 @@ curl -X PUT http://YOUR_SERVER:5035/api/tv/users/deniz \
 
 3. Give 30 more minutes today with
    `POST /api/tv/users/deniz/exceptions` and `{"exception_time": 1800}`.
+
+To sign in on the TV by scanning a QR code (a passkey in Samsung Pass, Google Password Manager,
+iPhone...), set `PASSKEY_ORIGIN` in `serverside/.env` to this server's `https://` address. It has to
+be a domain name; phones don't allow passkeys on plain HTTP or an IP address.
 
 Night lockdown on the TV follows the computer's schedule unless you set another one. All
 endpoints are in [serverside/SECONDARY_API_DOCS.md](serverside/SECONDARY_API_DOCS.md#tv).

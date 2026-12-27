@@ -841,6 +841,8 @@ if __name__ == "__main__":
     # Endpoints for the Android TV launcher; its night lockdown follows the computer's
     from tv import init_tv
     init_tv(app, QUEUE_DB, lambda: (get_cached_endpoint_data('/nightlockdown', allow_expired=True) or {}).get('data'))
+    from tv_passkeys import init_tv_passkeys
+    init_tv_passkeys(app, QUEUE_DB)
     
     # Start background sync worker
     worker_thread = threading.Thread(target=background_sync_worker, daemon=True)

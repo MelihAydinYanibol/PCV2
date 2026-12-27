@@ -120,7 +120,8 @@ data is stored on this server, not on the kid's computer, so nothing here is eve
 
 ### For the launcher
 
-These two accept `Authorization: Bearer <TV_TOKEN>`. That token opens nothing else.
+These two, and the passkey endpoints below, accept `Authorization: Bearer <TV_TOKEN>`. That token
+opens nothing else.
 
 - `GET /api/tv/status`: connection test.
 - `POST /api/tv/sync`: reports usage and returns the time left. Sent every 30 seconds while a
@@ -143,6 +144,24 @@ These two accept `Authorization: Bearer <TV_TOKEN>`. That token opens nothing el
 lockdown. `reason` is `limit`, `lockdown`, `disabled` (paused) or `null`. `blocked_until` is
 the Unix time when a lockdown ends. An unknown user or a TV whose date is more than a day off
 gets `400`, and the TV then uses its own offline limit.
+
+### Passkey sign-in
+
+Needs `PASSKEY_ORIGIN` and the `webauthn` package, otherwise the first call answers `409`.
+
+```
+POST   /api/tv/passkey/requests          {"kind": "login", "device"} or
+                                         {"kind": "register", "user_id", "name", "device"}
+                                         -> {"id", "url", "expires_in"}
+GET    /api/tv/passkey/requests/<id>     {"state": "waiting" | "expired"} or, once,
+                                         {"state": "done", "user_id"}
+DELETE /api/tv/passkey/requests/<id>     cancel
+DELETE /api/tv/passkey/users/<user_id>   remove all phones of a user
+```
+
+The TV shows `url` as a QR code. It leads to `/tv/pass/<token>`, which needs no sign-in: the token is
+random, works for three minutes and ends with the first accepted passkey. Each challenge is good for one
+try, and a fingerprint, face or screen lock is always required.
 
 ### For the parent
 

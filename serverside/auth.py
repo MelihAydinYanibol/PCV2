@@ -21,7 +21,9 @@ Password authentication for the secondary API and web dashboard.
   another site's iframe (``WIDGET_FRAME_ANCESTORS``). It contains no data
   itself; its data endpoint needs a sign-in or the read-only ``WIDGET_TOKEN``.
 * The Android TV launcher uses ``Authorization: Bearer <TV_TOKEN>``, which only
-  opens the two endpoints it needs (``/api/tv/status`` and ``/api/tv/sync``).
+  opens the endpoints it needs (``/api/tv/status``, ``/sync`` and ``/passkey/*``).
+* ``/tv/pass/<token>`` is the page a phone opens from the TV's QR code. It needs no
+  sign-in: the token is random, short-lived and only good for one passkey check.
 """
 
 import hashlib
@@ -53,6 +55,9 @@ PUBLIC_PATHS = {"/login", "/favicon.ico", "/widget"}
 WIDGET_PATHS = {"/api/widget/data"}
 # Endpoints the TV token may call
 TV_PATHS = {"/api/tv/status", "/api/tv/sync"}
+TV_PREFIX = "/api/tv/passkey/"
+# The page behind the TV's QR code, for phones that aren't signed in
+PHONE_PREFIX = "/tv/pass/"
 
 
 def _env_bool(name, default=False):
@@ -282,13 +287,13 @@ class Auth:
         path = request.path
         if request.method in ("POST", "PUT", "DELETE", "PATCH") and not self._same_origin():
             return jsonify({"status": "error", "message": "Cross-site request blocked"}), 403
-        if path in PUBLIC_PATHS:
+        if path in PUBLIC_PATHS or path.startswith(PHONE_PREFIX):
             return None
         if self.authenticated():
             return None
         if path in WIDGET_PATHS and request.method == "GET" and self._check_widget_key():
             return None
-        if path in TV_PATHS and self.tv_token_digest and self._check_bearer(self.tv_token_digest):
+        if (path in TV_PATHS or path.startswith(TV_PREFIX)) and self.tv_token_digest and self._check_bearer(self.tv_token_digest):
             return None
         if path.startswith("/api/"):
             return jsonify({"status": "error", "message": "Sign-in required", "auth": "required"}), 401
