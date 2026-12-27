@@ -42,6 +42,7 @@ ParentalControlsV2/
 │   ├── login.html            # Sign-in page
 │   ├── widget.html           # Embeddable widget for homelab dashboards (/widget)
 │   ├── widget.py             # Read-only summary behind /api/widget/data
+│   ├── tv.py                 # Endpoints for the Android TV launcher (/api/tv/*)
 │   ├── .env.example          # Copy to .env and set DASHBOARD_PASSWORD + PRIMARY_API_TOKEN
 │   ├── dashboard.html        # Web dashboard UI
 │   ├── requirements.txt       # Python dependencies
@@ -251,6 +252,29 @@ fields, so Homepage's `customapi` widget can show them directly:
 
 The dashboard also accepts deep links: `/?action=exception&app=chrome.exe&secs=900` opens the
 exception dialog prefilled (it still has to be confirmed).
+
+## 📺 Android TV
+
+[PCV2 TV](https://github.com/MelihAydinYanibol/PCV2-AndroTVLauncher) is a home screen for
+Android / Google TV with user accounts. Kid accounts get their TV time from this server. TV
+time is separate from computer time and works while the kid's computer is off.
+
+1. Set `TV_TOKEN` in `serverside/.env`, restart the server, and enter the same token on the TV
+   under Admin → API token.
+2. Create the kid with the name shown on the TV under *Name in PCV2* (there is no dashboard
+   page for this yet), for example two hours a day in total:
+
+```bash
+curl -X PUT http://YOUR_SERVER:5035/api/tv/users/deniz \
+  -H "Authorization: Bearer $DASHBOARD_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"limits": {"OVERALL": {"Monday": 7200, "Tuesday": 7200, "Wednesday": 7200, "Thursday": 7200, "Friday": 7200, "Saturday": 7200, "Sunday": 7200}}}'
+```
+
+3. Give 30 more minutes today with
+   `POST /api/tv/users/deniz/exceptions` and `{"exception_time": 1800}`.
+
+Night lockdown on the TV follows the computer's schedule unless you set another one. All
+endpoints are in [serverside/SECONDARY_API_DOCS.md](serverside/SECONDARY_API_DOCS.md#tv).
 
 ## 📚 API Documentation
 

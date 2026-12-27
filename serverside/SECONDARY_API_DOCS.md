@@ -113,6 +113,62 @@ curl -H "Authorization: Bearer $DASHBOARD_API_TOKEN" http://YOUR_SERVER:5035/api
 `pc_reason` is `limit`, `lockdown` (lockdown starts before the limit runs out),
 `lockdown-active` or `null` (no limit). Times use this server's clock.
 
+## TV
+
+For the [Android TV launcher](https://github.com/MelihAydinYanibol/PCV2-AndroTVLauncher). The
+data is stored on this server, not on the kid's computer, so nothing here is ever queued.
+
+### For the launcher
+
+These two accept `Authorization: Bearer <TV_TOKEN>`. That token opens nothing else.
+
+- `GET /api/tv/status`: connection test.
+- `POST /api/tv/sync`: reports usage and returns the time left. Sent every 30 seconds while a
+  kid watches. `usage` holds totals per day for that TV, so repeating a request is harmless,
+  and a total never goes down. With several TVs the kid's time is added together.
+
+```json
+{"user": "deniz", "device": "living-room", "date": "2026-12-27", "active": true, "app": "com.netflix.ninja",
+ "usage": {"2026-12-27": {"OVERALL": 1260, "com.netflix.ninja": 1200}}}
+```
+
+```json
+{"status": "success", "data": {
+  "server_date": "2026-12-27", "allowed": true, "remaining_seconds": 2340,
+  "reason": null, "message": null, "blocked_until": null,
+  "apps": {"com.netflix.ninja": {"remaining_seconds": 600}}}}
+```
+
+`remaining_seconds` is `null` without a limit. It counts exceptions and the next night
+lockdown. `reason` is `limit`, `lockdown`, `disabled` (paused) or `null`. `blocked_until` is
+the Unix time when a lockdown ends. An unknown user or a TV whose date is more than a day off
+gets `400`, and the TV then uses its own offline limit.
+
+### For the parent
+
+These need the dashboard sign-in or `DASHBOARD_API_TOKEN`.
+
+```
+GET    /api/tv/users                          all kids (?date=YYYY-MM-DD for another day)
+GET    /api/tv/users/<name>                   settings, usage, exceptions, TVs, time left
+PUT    /api/tv/users/<name>                   create or change
+DELETE /api/tv/users/<name>                   delete, with all usage
+POST   /api/tv/users/<name>/exceptions        {"exception_time": 1800, "date"?, "app_name"?, "reason"?}
+DELETE /api/tv/users/<name>/exceptions/<id>
+```
+
+`PUT` takes any of these; what you leave out stays as it is:
+
+| Field | |
+|---|---|
+| `limits` | `{app: {day: seconds}}` like `timelimit.json`, with `OVERALL` and Android package names. Unset = no limit, `0` = blocked |
+| `night_lockdown` | same format as `PUT /api/nightlockdown`; `null` = follow the computer (default) |
+| `paused` | `true` closes the TV for this kid until you set it back |
+| `message` | shown on the TV instead of the standard text while it is closed |
+
+As on the computer, an `exception_time` number adds or removes seconds, and text such as
+`"7200"` sets the limit for that day.
+
 ## Endpoints
 
 ### Standard API Endpoints (Proxy)

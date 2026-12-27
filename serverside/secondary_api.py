@@ -837,6 +837,10 @@ if __name__ == "__main__":
     # Password sign-in for the dashboard and API (password from serverside/.env)
     from auth import init_auth
     init_auth(app, QUEUE_DB)
+
+    # Endpoints for the Android TV launcher; its night lockdown follows the computer's
+    from tv import init_tv
+    init_tv(app, QUEUE_DB, lambda: (get_cached_endpoint_data('/nightlockdown', allow_expired=True) or {}).get('data'))
     
     # Start background sync worker
     worker_thread = threading.Thread(target=background_sync_worker, daemon=True)
@@ -847,6 +851,7 @@ if __name__ == "__main__":
     print("  Widget:    GET /widget  (data: GET /api/widget/data)")
     print("  Proxy: All endpoints from primary API at /api/*")
     print("  Batch: GET /api/dashboard/data")
+    print("  TV: /api/tv/*  (Android TV launcher)")
     print("  Server Status: GET /api/server/status")
     print("  Queue Status: GET /api/server/queue")
     print("  Manual Sync: POST /api/server/sync")

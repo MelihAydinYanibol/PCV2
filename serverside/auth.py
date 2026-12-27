@@ -20,6 +20,8 @@ Password authentication for the secondary API and web dashboard.
 * The embeddable ``/widget`` page is the only page that may be shown inside
   another site's iframe (``WIDGET_FRAME_ANCESTORS``). It contains no data
   itself; its data endpoint needs a sign-in or the read-only ``WIDGET_TOKEN``.
+* The Android TV launcher uses ``Authorization: Bearer <TV_TOKEN>``, which only
+  opens the two endpoints it needs (``/api/tv/status`` and ``/api/tv/sync``).
 """
 
 import hashlib
@@ -49,6 +51,8 @@ FAILURE_MEMORY = 60 * 60  # forget failures after an hour without new ones
 PUBLIC_PATHS = {"/login", "/favicon.ico", "/widget"}
 # Read-only endpoints the widget token may call
 WIDGET_PATHS = {"/api/widget/data"}
+# Endpoints the TV token may call
+TV_PATHS = {"/api/tv/status", "/api/tv/sync"}
 
 
 def _env_bool(name, default=False):
@@ -75,6 +79,10 @@ class Auth:
         self.widget_token_digest = _sha256(widget_token) if widget_token else None
         if widget_token and len(widget_token) < 16:
             print("[AUTH] WARNING: WIDGET_TOKEN is short. Use a long random value.")
+        tv_token = os.getenv("TV_TOKEN") or None
+        self.tv_token_digest = _sha256(tv_token) if tv_token else None
+        if tv_token and len(tv_token) < 16:
+            print("[AUTH] WARNING: TV_TOKEN is short. Use a long random value.")
         # Who may show /widget in an iframe, e.g. "https://home.example.com http://192.168.1.10:3000"
         self.widget_ancestors = " ".join(
             a for a in (os.getenv("WIDGET_FRAME_ANCESTORS") or "*").replace(",", " ").split()
@@ -189,13 +197,15 @@ class Auth:
         # Compare fixed-length digests in constant time
         return hmac.compare_digest(_sha256(candidate), _sha256(self.password))
 
-    def _check_bearer(self):
-        if not self.api_token_digest:
+    def _check_bearer(self, digest=None):
+        """Bearer token against the given digest (default: DASHBOARD_API_TOKEN)."""
+        digest = digest or self.api_token_digest
+        if not digest:
             return False
         header = request.headers.get("Authorization", "")
         if not header.startswith("Bearer "):
             return False
-        return hmac.compare_digest(_sha256(header[7:].strip()), self.api_token_digest)
+        return hmac.compare_digest(_sha256(header[7:].strip()), digest)
 
     def _check_widget_key(self):
         """Read-only widget token, sent as X-Widget-Key header or ?key= (for iframe URLs)."""
@@ -277,6 +287,8 @@ class Auth:
         if self.authenticated():
             return None
         if path in WIDGET_PATHS and request.method == "GET" and self._check_widget_key():
+            return None
+        if path in TV_PATHS and self.tv_token_digest and self._check_bearer(self.tv_token_digest):
             return None
         if path.startswith("/api/"):
             return jsonify({"status": "error", "message": "Sign-in required", "auth": "required"}), 401
