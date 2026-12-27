@@ -273,12 +273,16 @@ def init_tv(app, db_path, pc_lockdown):
 
     # ---- for the parent (dashboard sign-in or DASHBOARD_API_TOKEN)
     def details(db, user, day):
+        now = datetime.now()
         exceptions = store.exceptions(db, user["name"], day.isoformat())
         usage = store.usage(db, user["name"], day.isoformat())
         devices = db.execute("SELECT device, last_seen, active, app FROM tv_devices WHERE user = ? ORDER BY device", (user["name"],))
         return {
             **user, "date": day.isoformat(), "usage": usage, "exceptions": exceptions,
-            "devices": [{**dict(d), "active": bool(d["active"])} for d in devices],
+            # An age, because the browser may be in another time zone than this server
+            "devices": [{**dict(d), "active": bool(d["active"]),
+                         "seconds_ago": max(0, int((now - datetime.fromisoformat(d["last_seen"])).total_seconds()))}
+                        for d in devices],
             "now": evaluate(user, exceptions, usage, day, pc_lockdown()) if day == Date.today() else None,
         }
 

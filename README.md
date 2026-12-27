@@ -263,24 +263,17 @@ time is separate from computer time and works while the kid's computer is off.
 
 1. Set `TV_TOKEN` in `serverside/.env`, restart the server, and enter the same token on the TV
    under Admin → API token.
-2. Create the kid with the name shown on the TV under *Name in PCV2* (there is no dashboard
-   page for this yet), for example two hours a day in total:
+2. Open **TV** in the dashboard and add the kid with the name shown on the TV under *Name in PCV2*.
 
-```bash
-curl -X PUT http://YOUR_SERVER:5035/api/tv/users/deniz \
-  -H "Authorization: Bearer $DASHBOARD_API_TOKEN" -H "Content-Type: application/json" \
-  -d '{"limits": {"OVERALL": {"Monday": 7200, "Tuesday": 7200, "Wednesday": 7200, "Thursday": 7200, "Friday": 7200, "Saturday": 7200, "Sunday": 7200}}}'
-```
-
-3. Give 30 more minutes today with
-   `POST /api/tv/users/deniz/exceptions` and `{"exception_time": 1800}`.
+There you set the daily time and app limits, give extra time for today, pause the TV, choose a
+bedtime (the computer's night lockdown, own times or none) and write the message shown while the
+TV is closed.
 
 To sign in on the TV by scanning a QR code (a passkey in Samsung Pass, Google Password Manager,
 iPhone...), set `PASSKEY_ORIGIN` in `serverside/.env` to this server's `https://` address. It has to
 be a domain name; phones don't allow passkeys on plain HTTP or an IP address.
 
-Night lockdown on the TV follows the computer's schedule unless you set another one. All
-endpoints are in [serverside/SECONDARY_API_DOCS.md](serverside/SECONDARY_API_DOCS.md#tv).
+All endpoints are in [serverside/SECONDARY_API_DOCS.md](serverside/SECONDARY_API_DOCS.md#tv).
 
 ## 📚 API Documentation
 

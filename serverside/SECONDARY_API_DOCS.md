@@ -166,7 +166,7 @@ try, and a fingerprint, face or screen lock is always required.
 
 ### For the parent
 
-These need the dashboard sign-in or `DASHBOARD_API_TOKEN`.
+These need the dashboard sign-in or `DASHBOARD_API_TOKEN`. The dashboard's TV page uses them.
 
 ```
 GET    /api/tv/users                          all kids (?date=YYYY-MM-DD for another day)
@@ -185,6 +185,8 @@ DELETE /api/tv/users/<name>/exceptions/<id>
 | `night_lockdown` | same format as `PUT /api/nightlockdown`; `null` = follow the computer (default) |
 | `paused` | `true` closes the TV for this kid until you set it back |
 | `message` | shown on the TV instead of the standard text while it is closed |
+
+In `devices`, `seconds_ago` is the time since that TV last reported.
 
 As on the computer, an `exception_time` number adds or removes seconds, and text such as
 `"7200"` sets the limit for that day.

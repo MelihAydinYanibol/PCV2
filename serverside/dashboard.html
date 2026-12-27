@@ -207,7 +207,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px max(16px, env(safe-area-
     -webkit-backdrop-filter: saturate(1.4) blur(12px);
     border-top: 1px solid var(--border);
     padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .bottomnav button {
     border: 0; background: none; cursor: pointer;
@@ -217,7 +217,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px max(16px, env(safe-area-
 }
 .bottomnav button svg { width: 22px; height: 22px; }
 .bottomnav button.active { color: var(--accent); }
-.bottomnav button.active svg { background: var(--accent-soft); border-radius: 10px; padding: 2px 10px; width: 44px; box-sizing: content-box; }
+.bottomnav button.active svg { background: var(--accent-soft); border-radius: 10px; padding: 2px 8px; width: 38px; box-sizing: content-box; }
 .bottomnav button:active { background: var(--surface-2); }
 
 /* ---------- Pull to refresh ---------- */
@@ -433,6 +433,15 @@ td.actions .btn + .btn { margin-left: 4px; }
 .savebar .btn.ghost { color: var(--bg); }
 .savebar .btn.ghost:hover { background: color-mix(in srgb, var(--bg) 15%, transparent); color: var(--bg); }
 
+/* ---------- TV ---------- */
+#tvUsers { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.tv-card { display: flex; flex-direction: column; gap: 12px; }
+.tv-card .chips { margin-top: 0; }
+.tv-sub { font-size: .82rem; font-weight: 650; color: var(--text-2); display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.tv-line { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: .9rem; }
+.tv-line .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tv-foot { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 12px; }
+
 /* ---------- Bars chart ---------- */
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; height: 150px; }
 .week .col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; min-width: 0; cursor: pointer; }
@@ -563,6 +572,9 @@ pre.json { background: var(--surface-2); border: 1px solid var(--border); border
     .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; gap: 6px; }
     .quick .spacer { display: none; }
     .quick .btn.ghost { padding-left: 8px; padding-right: 8px; }
+    .tv-card .quick { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .tv-card .quick .btn { grid-column: span 2; }
+    .tv-card .quick .btn.soft ~ .btn:not(.soft) { grid-column: span 3; }
 
     /* Tables become stacked cards */
     .table-wrap { border: 0; background: none; box-shadow: none; overflow: visible; }
@@ -687,6 +699,7 @@ pre.json { background: var(--surface-2); border: 1px solid var(--border); border
         <button class="tab" data-tab="exceptions">Exceptions</button>
         <button class="tab" data-tab="lockdown">Night lockdown</button>
         <button class="tab" data-tab="usage">Usage</button>
+        <button class="tab" data-tab="tv">TV</button>
         <button class="tab" data-tab="queue">Queue <span id="queueCount" class="count" hidden>0</span></button>
         <button class="tab" data-tab="settings">Settings</button>
     </nav>
@@ -807,6 +820,16 @@ pre.json { background: var(--surface-2); border: 1px solid var(--border); border
         <div id="usageTable"></div>
     </section>
 
+    <!-- TV -->
+    <section id="view-tv" class="view">
+        <div class="page-head">
+            <div><h1>TV</h1><p>Time on the Android TV. It works even while the kid's computer is off.</p></div>
+            <button class="btn primary" data-action="tv-add">+ Add kid</button>
+        </div>
+        <div id="tvError" class="banner cache"></div>
+        <div id="tvUsers"></div>
+    </section>
+
     <!-- QUEUE -->
     <section id="view-queue" class="view">
         <div class="page-head">
@@ -874,6 +897,7 @@ pre.json { background: var(--surface-2); border: 1px solid var(--border); border
     <button data-tab="exceptions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>Exceptions</button>
     <button data-tab="lockdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Lockdown</button>
     <button data-tab="usage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17V11M13 17V7M18 17v-4"/></svg>Usage</button>
+    <button data-tab="tv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 22h8"/></svg><span>TV</span></button>
 </nav>
 <div id="ptr" class="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
@@ -928,6 +952,76 @@ function setCookie(name, value, days = 365) {
  * English text is the key; TR holds the Turkish version.
  * ===================================================================== */
 const TR = {
+    // ---- TV
+    'TV': 'TV',
+    "Time on the Android TV. It works even while the kid's computer is off.": 'Android TV’deki süre. Çocuğun bilgisayarı kapalıyken de çalışır.',
+    '+ Add kid': '+ Çocuk ekle',
+    'Add kid': 'Çocuk ekle',
+    'No kids on the TV yet': 'TV’de henüz çocuk yok',
+    'Set TV_TOKEN on the server, enter it on the TV under Admin → PCV2 server, then add the kid here.': 'Sunucuda TV_TOKEN ayarlayın, TV’de Yönetici → PCV2 sunucusu bölümüne girin, sonra çocuğu buraya ekleyin.',
+    'Could not load the TV data': 'TV verileri yüklenemedi',
+    'This server has no TV support yet. Update PCV2 on the server.': 'Bu sunucuda henüz TV desteği yok. Sunucudaki PCV2’yi güncelleyin.',
+    'Name': 'Ad',
+    'Exactly as shown on the TV under “Name in PCV2”.': 'TV’de “PCV2’deki adı” altında göründüğü gibi.',
+    'Total TV time per day. You can change single days later.': 'Günlük toplam TV süresi. Günleri sonra tek tek değiştirebilirsiniz.',
+    'Enter a name of up to 64 characters, without “/”.': '“/” içermeyen, en fazla 64 karakterlik bir ad girin.',
+    'Enter a time between 0 and 24 hours.': '0 ile 24 saat arasında bir süre girin.',
+    '{name} already exists.': '{name} zaten var.',
+    'Whole TV': 'Tüm TV',
+    'Watching now': 'Şu anda izliyor',
+    'Paused': 'Duraklatıldı',
+    'Bedtime until {t}': '{t} saatine kadar yatma vakti',
+    'Bedtime': 'Yatma saati',
+    'Bedtime starts at {t}': 'Yatma vakti {t}',
+    'TV closed': 'TV kapalı',
+    '{a} used of {b}': '{b} süreden {a} kullanıldı',
+    '{a} used · no limit': '{a} kullanıldı · sınır yok',
+    'Other amount…': 'Başka süre…',
+    'Pause TV': 'TV’yi duraklat',
+    'Resume TV': 'TV’yi devam ettir',
+    'Pause the TV for {name}?': '{name} için TV duraklatılsın mı?',
+    'The TV closes for {name} within about 30 seconds and stays closed until you resume it.': 'TV yaklaşık 30 saniye içinde {name} için kapanır ve siz devam ettirene kadar kapalı kalır.',
+    'Resume the TV for {name}?': '{name} için TV devam ettirilsin mi?',
+    'The usual limits and bedtime apply again.': 'Normal sınırlar ve yatma saati yeniden geçerli olur.',
+    'Pause': 'Duraklat',
+    'Resume': 'Devam ettir',
+    'Apps today': 'Bugünkü uygulamalar',
+    '+ App limit': '+ Uygulama sınırı',
+    'No apps used or limited yet.': 'Henüz kullanılan veya sınırlanan uygulama yok.',
+    'Changes for today': 'Bugünkü değişiklikler',
+    'TVs': 'TV’ler',
+    'No TV has connected for this name yet. Check that it matches “Name in PCV2” on the TV.': 'Bu adla henüz hiçbir TV bağlanmadı. TV’deki “PCV2’deki adı” ile aynı olduğundan emin olun.',
+    'last seen {t}': 'son görülme {t}',
+    'Daily time…': 'Günlük süre…',
+    'Bedtime…': 'Yatma saati…',
+    'Message…': 'Mesaj…',
+    'Set limit': 'Sınır koy',
+    'Set how long the app may be used each day on the TV.': 'Uygulamanın TV’de her gün ne kadar kullanılabileceğini ayarlayın.',
+    'Total time on all TVs. The TV picks it up within about 30 seconds.': 'Tüm TV’lerdeki toplam süre. TV yaklaşık 30 saniye içinde uygular.',
+    'Daily TV time for {name}': '{name} için günlük TV süresi',
+    'App limit for {name}': '{name} için uygulama sınırı',
+    'Android package name. Apps {name} has used are suggested.': 'Android paket adı. {name} tarafından kullanılan uygulamalar önerilir.',
+    'Remove limit': 'Sınırı kaldır',
+    'Change today’s time for {name}': '{name} için bugünkü süreyi değiştir',
+    'Applies today only.': 'Yalnızca bugün geçerlidir.',
+    'Apply': 'Uygula',
+    'Bedtime for {name}': '{name} için yatma saati',
+    'The TV closes inside blocked zones.': 'TV engelli zamanlarda kapanır.',
+    'Like the computer': 'Bilgisayar gibi',
+    'Own times': 'Kendi saatleri',
+    'No bedtime': 'Yatma saati yok',
+    'The TV follows the computer’s night lockdown.': 'TV, bilgisayarın gece kilidini izler.',
+    'The TV never closes at night. Daily time still applies.': 'TV gece hiç kapanmaz. Günlük süre yine geçerlidir.',
+    'Add at least one blocked zone, or choose “No bedtime”.': 'En az bir engelli zaman ekleyin veya “Yatma saati yok”u seçin.',
+    'TV closes': 'TV kapanır',
+    'Message for {name}': '{name} için mesaj',
+    'Shown on the TV instead of the standard text whenever it is closed. Leave empty for the standard text.': 'TV kapalıyken standart metin yerine gösterilir. Standart metin için boş bırakın.',
+    'Message': 'Mesaj',
+    'Dinner is ready!': 'Yemek hazır!',
+    'Delete {name} from the TV list?': '{name} TV listesinden silinsin mi?',
+    'Limits, usage history and extra time are deleted. This cannot be undone. The account on the TV stays and falls back to its own offline limit.': 'Sınırlar, kullanım geçmişi ve ek süreler silinir. Bu geri alınamaz. TV’deki hesap kalır ve kendi çevrimdışı sınırını kullanır.',
+    'Undo this change for {app}?': '{app} için bu değişiklik geri alınsın mı?',
+    '{name} on the TV': 'TV’de {name}',
     // ---- header / navigation
     'Parental Controls': 'Ebeveyn Denetimi',
     'Connecting…': 'Bağlanıyor…',
@@ -1404,6 +1498,10 @@ const S = {
     excCache: {},        // date -> exceptions (non-today)
     nl: null,            // night-lockdown editing copy
     nlDirty: false,
+    tv: null,            // /tv/users, loaded while the TV page is open
+    tvError: null,       // why the last load failed
+    tvSeq: 0,            // so that a slow, older answer never replaces a newer one
+    tvNl: null,          // schedule being edited in the TV bedtime dialog
     tab: 'overview',
     rendered: {},        // section -> signature, to skip identical re-renders
 };
@@ -1695,6 +1793,7 @@ async function api(path, { method = 'GET', body, timeout = REQUEST_TIMEOUT } = {
 }
 
 function refresh({ manual = false } = {}) {
+    if (S.tab === 'tv') loadTv();
     if (S.inflight) return S.inflight;
     const btn = $('#refreshBtn');
     btn.classList.add('spinning');
@@ -2002,6 +2101,7 @@ function renderAll() {
     renderExceptions();
     renderLockdown();
     renderQueue();
+    renderTv();
     renderSettingsInfo();
     tick();
 }
@@ -2308,16 +2408,12 @@ function renderLimits() {
     });
 }
 
-async function limitDialog(appName) {
-    const isNew = !appName;
-    const existing = !isNew && S.data && S.data.limits ? S.data.limits[appName] || {} : {};
+// Seven rows of hours and minutes, shared by the computer and TV limits.
+// limits: { Monday: seconds | null, … }, or null for a new limit (1 hour every day)
+function dayRowsHtml(limits) {
     const today = dayNameOf(new Date());
-    const known = Object.keys((S.data && S.data.limits) || {});
-    const suggestions = new Set(['OVERALL', ...Object.keys((S.data && S.data.today_usage) || {})]);
-    known.forEach(k => suggestions.delete(k));
-
     const rows = DAYS.map(d => {
-        const v = isNew ? 3600 : existing[d];
+        const v = limits ? limits[d] : 3600;
         const off = v === undefined || v === null;
         const secs = off ? 3600 : Number(v) || 0;
         return `<div class="day-row${off ? ' off' : ''}${d === today ? ' today' : ''}" data-day="${d}">
@@ -2327,6 +2423,47 @@ async function limitDialog(appName) {
             <label class="check"><input type="checkbox" name="off_${d}" ${off ? 'checked' : ''}>${t('No limit')}</label>
         </div>`;
     }).join('');
+    return `<div class="row" style="margin-bottom:10px">
+            <span class="hint" style="flex:1">${t('Daily allowance')}</span>
+            <button type="button" class="btn sm" data-fill="all">${t('Copy Monday to all')}</button>
+            <button type="button" class="btn sm" data-fill="weekdays">${t('Copy Monday to weekdays')}</button>
+        </div>
+        <div class="day-rows">${rows}</div>`;
+}
+function mountDayRows(form) {
+    form.addEventListener('change', e => {
+        if (e.target.name && e.target.name.startsWith('off_')) e.target.closest('.day-row').classList.toggle('off', e.target.checked);
+    });
+    form.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () => {
+        const targets = b.dataset.fill === 'all' ? DAYS.slice(1) : DAYS.slice(1, 5);
+        for (const d of targets) {
+            form[`h_${d}`].value = form.h_Monday.value;
+            form[`m_${d}`].value = form.m_Monday.value;
+            form[`off_${d}`].checked = form.off_Monday.checked;
+            form.querySelector(`[data-day="${d}"]`).classList.toggle('off', form.off_Monday.checked);
+        }
+    }));
+}
+function checkDayRows(form) {
+    for (const d of DAYS) {
+        const h = +form[`h_${d}`].value, m = +form[`m_${d}`].value;
+        if (!form[`off_${d}`].checked && (h < 0 || m < 0 || m > 59 || h * 3600 + m * 60 > 86400)) return t('{day}: enter a time between 0 and 24 hours.', { day: t(d) });
+    }
+    return null;
+}
+function readDayRows(form) {
+    const limits = {};
+    for (const d of DAYS) limits[d] = form[`off_${d}`].checked ? null : readHm(form[`h_${d}`], form[`m_${d}`]);
+    return limits;
+}
+const readHm = (h, m) => (parseInt(h.value, 10) || 0) * 3600 + (parseInt(m.value, 10) || 0) * 60;
+
+async function limitDialog(appName) {
+    const isNew = !appName;
+    const existing = !isNew && S.data && S.data.limits ? S.data.limits[appName] || {} : {};
+    const known = Object.keys((S.data && S.data.limits) || {});
+    const suggestions = new Set(['OVERALL', ...Object.keys((S.data && S.data.today_usage) || {})]);
+    known.forEach(k => suggestions.delete(k));
 
     const body = `
         <label class="field" style="margin-bottom:14px"><span>${t('Application')}</span>
@@ -2334,50 +2471,25 @@ async function limitDialog(appName) {
             <datalist id="appSuggest">${[...suggestions].map(s => `<option value="${esc(s)}">${s === 'OVERALL' ? t('Whole computer') : ''}</option>`).join('')}</datalist>
             <span class="hint">${LANG === 'tr' ? TR_HTML.processHint : 'Process name exactly as Windows shows it (case-sensitive), or <span class="mono">OVERALL</span> for total computer time.'}</span>
         </label>
-        <div class="row" style="margin-bottom:10px">
-            <span class="hint" style="flex:1">${t('Daily allowance')}</span>
-            <button type="button" class="btn sm" data-fill="all">${t('Copy Monday to all')}</button>
-            <button type="button" class="btn sm" data-fill="weekdays">${t('Copy Monday to weekdays')}</button>
-        </div>
-        <div class="day-rows">${rows}</div>`;
+        ${dayRowsHtml(isNew ? null : existing)}`;
 
     const r = await openDialog({
         title: isNew ? t('Add application limit') : t('Edit {app}', { app: appLabel(appName) }),
         subtitle: isNew ? t('Set how long the app may be used each day.') : t('Changes apply on the next check (about 5 seconds).'),
         icon: 'clock', wide: true, body,
         actions: [{ label: t('Cancel'), value: null, kind: 'ghost' }, { label: isNew ? t('Add') : t('Save'), value: 'save', kind: 'primary', submit: true }],
-        onMount(form) {
-            form.addEventListener('change', e => {
-                if (e.target.name && e.target.name.startsWith('off_')) e.target.closest('.day-row').classList.toggle('off', e.target.checked);
-            });
-            form.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () => {
-                const targets = b.dataset.fill === 'all' ? DAYS.slice(1) : DAYS.slice(1, 5);
-                for (const d of targets) {
-                    form[`h_${d}`].value = form.h_Monday.value;
-                    form[`m_${d}`].value = form.m_Monday.value;
-                    form[`off_${d}`].checked = form.off_Monday.checked;
-                    form.querySelector(`[data-day="${d}"]`).classList.toggle('off', form.off_Monday.checked);
-                }
-            }));
-        },
+        onMount: mountDayRows,
         validate(form) {
             const name = form.app.value.trim();
             if (!name) return t('Enter an application name.');
             if (isNew && known.includes(name)) return t('{app} already has a limit — edit it instead.', { app: name });
-            for (const d of DAYS) {
-                const h = +form[`h_${d}`].value, m = +form[`m_${d}`].value;
-                if (!form[`off_${d}`].checked && (h < 0 || m < 0 || m > 59 || h * 3600 + m * 60 > 86400)) return t('{day}: enter a time between 0 and 24 hours.', { day: t(d) });
-            }
-            return null;
+            return checkDayRows(form);
         },
     });
     if (r.value !== 'save') return;
     const form = r.form;
     const name = form.app.value.trim();
-    const limits = {};
-    for (const d of DAYS) {
-        limits[d] = form[`off_${d}`].checked ? null : (parseInt(form[`h_${d}`].value, 10) || 0) * 3600 + (parseInt(form[`m_${d}`].value, 10) || 0) * 60;
-    }
+    const limits = readDayRows(form);
     if (isNew) await mutate('POST', '/limits', { app_name: name, limits }, { what: t('Limit for {app}', { app: appLabel(name) }) });
     else {
         // Optimistic update so the dashboard reacts instantly
@@ -2392,6 +2504,47 @@ async function deleteLimit(name) {
 }
 
 /* ---------- Exceptions ---------- */
+// Add / remove / set and the amount, shared by the computer and TV dialogs
+function adjustHtml(presetSecs) {
+    return `
+        <div class="field" style="margin-top:14px"><span>${t('Adjustment')}</span>
+            <div class="seg-ctl" role="radiogroup">
+                <button type="button" data-mode="add" class="on">${t('Add time')}</button>
+                <button type="button" data-mode="remove">${t('Remove time')}</button>
+                <button type="button" data-mode="set">${t('Set exact limit')}</button>
+            </div>
+        </div>
+        <div class="field" style="margin-top:14px"><span>${t('Amount')}</span>
+            <div class="hm"><input class="input" type="number" min="0" max="24" name="h" value="${Math.floor((presetSecs || 1800) / 3600)}"><small>${t('hours')}</small>
+                <input class="input" type="number" min="0" max="59" name="m" value="${Math.floor(((presetSecs || 1800) % 3600) / 60)}"><small>${t('minutes')}</small></div>
+            <div class="preset-row">${[15, 30, 60, 90, 120].map(v => `<button type="button" class="btn sm" data-preset="${v}">${v % 60 ? fmtDur(v * 60) : v / 60 + t('h')}</button>`).join('')}</div>
+        </div>
+        <input type="hidden" name="mode" value="add">`;
+}
+function mountAdjust(form, changed) {
+    form.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+        form.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b));
+        form.mode.value = b.dataset.mode;
+        changed();
+    }));
+    form.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+        const v = +b.dataset.preset;
+        form.h.value = Math.floor(v / 60);
+        form.m.value = v % 60;
+        changed();
+    }));
+}
+function checkAdjust(form) {
+    if (form.mode.value !== 'set' && readHm(form.h, form.m) <= 0) return t('Enter an amount greater than zero.');
+    if (+form.m.value > 59 || +form.m.value < 0 || +form.h.value < 0) return t('Minutes must be between 0 and 59.');
+    return null;
+}
+// The engine treats integers as add/subtract and numeric strings as "set exact limit"
+function readAdjust(form) {
+    const secs = readHm(form.h, form.m);
+    return form.mode.value === 'set' ? String(secs) : form.mode.value === 'remove' ? -secs : secs;
+}
+
 async function exceptionDialog(app, presetSecs) {
     const m = S.data ? model() : null;
     const names = Object.keys((S.data && S.data.limits) || {});
@@ -2405,21 +2558,9 @@ async function exceptionDialog(app, presetSecs) {
             </label>
             <label class="field"><span>${t('Date')}</span><input class="input" type="date" name="date" value="${today}"></label>
         </div>
-        <div class="field" style="margin-top:14px"><span>${t('Adjustment')}</span>
-            <div class="seg-ctl" role="radiogroup">
-                <button type="button" data-mode="add" class="on">${t('Add time')}</button>
-                <button type="button" data-mode="remove">${t('Remove time')}</button>
-                <button type="button" data-mode="set">${t('Set exact limit')}</button>
-            </div>
-        </div>
-        <div class="field" style="margin-top:14px"><span>${t('Amount')}</span>
-            <div class="hm"><input class="input" type="number" min="0" max="24" name="h" value="${Math.floor((presetSecs || 1800) / 3600)}"><small>${t('hours')}</small>
-                <input class="input" type="number" min="0" max="59" name="m" value="${Math.floor(((presetSecs || 1800) % 3600) / 60)}"><small>${t('minutes')}</small></div>
-            <div class="preset-row">${[15, 30, 60, 90, 120].map(v => `<button type="button" class="btn sm" data-preset="${v}">${v % 60 ? fmtDur(v * 60) : v / 60 + t('h')}</button>`).join('')}</div>
-        </div>
+        ${adjustHtml(presetSecs)}
         <label class="field" style="margin-top:14px"><span>${t('Reason (optional)')}</span><input class="input" name="reason" placeholder="${t('Homework, birthday, good grades…')}" maxlength="120"></label>
-        <div class="preview" data-preview></div>
-        <input type="hidden" name="mode" value="add">`;
+        <div class="preview" data-preview></div>`;
 
     const preview = form => {
         const el = form.querySelector('[data-preview]');
@@ -2445,36 +2586,19 @@ async function exceptionDialog(app, presetSecs) {
         title: t('Grant an exception'), subtitle: t('Applies to the selected day only.'), icon: 'gift', body,
         actions: [{ label: t('Cancel'), value: null, kind: 'ghost' }, { label: t('Apply exception'), value: 'save', kind: 'primary', submit: true }],
         onMount(form) {
-            form.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
-                form.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b));
-                form.mode.value = b.dataset.mode;
-                preview(form);
-            }));
-            form.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
-                const v = +b.dataset.preset;
-                form.h.value = Math.floor(v / 60);
-                form.m.value = v % 60;
-                preview(form);
-            }));
+            mountAdjust(form, () => preview(form));
             form.addEventListener('input', () => preview(form));
             form.addEventListener('change', () => preview(form));
             preview(form);
         },
         validate(form) {
             if (!form.date.value) return t('Pick a date.');
-            const secs = (parseInt(form.h.value, 10) || 0) * 3600 + (parseInt(form.m.value, 10) || 0) * 60;
-            if (form.mode.value !== 'set' && secs <= 0) return t('Enter an amount greater than zero.');
-            if (+form.m.value > 59 || +form.m.value < 0 || +form.h.value < 0) return t('Minutes must be between 0 and 59.');
-            return null;
+            return checkAdjust(form);
         },
     });
     if (r.value !== 'save') return;
     const f = r.form;
-    const secs = (parseInt(f.h.value, 10) || 0) * 3600 + (parseInt(f.m.value, 10) || 0) * 60;
-    const mode = f.mode.value;
-    // The engine treats integers as add/subtract and numeric strings as "set exact limit"
-    const exceptionTime = mode === 'set' ? String(secs) : mode === 'remove' ? -secs : secs;
-    await createException(f.app.value, f.date.value, exceptionTime, f.reason.value.trim() || null, mode);
+    await createException(f.app.value, f.date.value, readAdjust(f), f.reason.value.trim() || null, f.mode.value);
 }
 
 async function createException(app, date, exceptionTime, reason, mode) {
@@ -2608,29 +2732,39 @@ function renderLockdown() {
     renderOnce('nl', JSON.stringify([nl, pendingNl]), () => {
         $('#nlEnabled').checked = nl.enabled;
         $('#nlPerDay').checked = nl.per_day;
-        const scopes = nl.per_day ? DAYS.map(d => [d, t(d), nl.days[d]]) : [['all', t('Every day'), nl.all_days]];
-        const today = dayNameOf(new Date());
-        $('#nlEditors').innerHTML = (pendingNl ? `<div class="chips" style="margin:0 0 12px"><span class="chip info">${t("A lockdown change is queued and will apply when the kid's PC is online")}</span></div>` : '') +
-            scopes.map(([key, title, sch]) => `
+        $('#nlEditors').innerHTML = (pendingNl ? `<div class="chips" style="margin:0 0 12px"><span class="chip info">${t("A lockdown change is queued and will apply when the kid's PC is online")}</span></div>` : '') + nlEditorsHtml(nl);
+    });
+}
+
+// The zones of every day (or of each day). Edits arrive in the document's click and change handlers.
+function nlEditorsHtml(nl) {
+    const scopes = nl.per_day ? DAYS.map(d => [d, t(d), nl.days[d]]) : [['all', t('Every day'), nl.all_days]];
+    const today = dayNameOf(new Date());
+    return scopes.map(([key, title, sch]) => `
             <div class="card nl-card" style="${nl.enabled ? '' : 'opacity:.7'}">
                 <h3><span>${esc(title)}${key === today ? ` <span class="chip accent">${t('Today')}</span>` : ''}</span>
-                    ${nl.per_day ? `<button class="btn sm ghost" data-nl-copy="${key}">${t('Copy to all days')}</button>` : ''}</h3>
+                    ${nl.per_day ? `<button type="button" class="btn sm ghost" data-nl-copy="${key}">${t('Copy to all days')}</button>` : ''}</h3>
                 ${nlTimeline(sch)}
                 ${['blocked', 'whitelist'].map(type => `
                 <div class="nl-group">
-                    <div class="nl-group-title">${type === 'blocked' ? `<span class="chip danger">${t('Blocked')}</span> ${t('computer shuts down')}` : `<span class="chip ok">${t('Whitelisted')}</span> ${t('allowed even inside a blocked zone')}`}</div>
+                    <div class="nl-group-title">${type === 'blocked' ? `<span class="chip danger">${t('Blocked')}</span> ${nl === S.tvNl ? t('TV closes') : t('computer shuts down')}` : `<span class="chip ok">${t('Whitelisted')}</span> ${t('allowed even inside a blocked zone')}`}</div>
                     ${sch[type].length ? sch[type].map((w, i) => `
                     <div class="nl-row">
                         <input class="input" type="time" value="${esc(w[0])}" data-nl="${key}|${type}|${i}|0" aria-label="${t('Start')}">
                         <span class="arrow">→</span>
                         <input class="input" type="time" value="${esc(w[1])}" data-nl="${key}|${type}|${i}|1" aria-label="${t('End')}">
                         <span class="hint">${nlWindowLen(w)}</span>
-                        <button class="btn sm ghost" data-nl-del="${key}|${type}|${i}" title="${t('Remove')}">✕</button>
+                        <button type="button" class="btn sm ghost" data-nl-del="${key}|${type}|${i}" title="${t('Remove')}">✕</button>
                     </div>`).join('') : `<div class="nl-empty">${type === 'blocked' ? t('No blocked zones.') : t('No whitelisted zones.')}</div>`}
-                    <button class="btn sm" data-nl-add="${key}|${type}">${type === 'blocked' ? t('+ Add blocked zone') : t('+ Add whitelisted zone')}</button>
+                    <button type="button" class="btn sm" data-nl-add="${key}|${type}">${type === 'blocked' ? t('+ Add blocked zone') : t('+ Add whitelisted zone')}</button>
                 </div>`).join('')}
             </div>`).join('');
-    });
+}
+// What an edit belongs to: the TV dialog's schedule, or the computer's on the page
+const nlOf = el => (el.closest('#dlg') ? S.tvNl : ensureNl());
+function nlChanged(el) {
+    if (el.closest('#dlg')) { $('#tvNlEditors').innerHTML = nlEditorsHtml(S.tvNl); return; }
+    setNlDirty(true); S.rendered.nl = null; renderLockdown();
 }
 
 function nlWindowLen(w) {
@@ -2669,16 +2803,23 @@ function renderLockdownStatus(m) {
     if (el.innerHTML !== html) el.innerHTML = html;
 }
 
-async function saveNl() {
-    const nl = S.nl;
+// The first zone without a start or end, as a message, or null
+function nlIncomplete(nl) {
     const scopes = nl.per_day ? DAYS.map(d => [t(d), nl.days[d]]) : [[t('Every day'), nl.all_days]];
     for (const [label, sch] of scopes) {
         for (const type of ['blocked', 'whitelist']) {
             for (const w of sch[type]) {
-                if (toMin(w[0]) === null || toMin(w[1]) === null) { toast('error', t('Incomplete zone'), t('{label}: every zone needs a start and an end time.', { label })); return; }
+                if (toMin(w[0]) === null || toMin(w[1]) === null) return t('{label}: every zone needs a start and an end time.', { label });
             }
         }
     }
+    return null;
+}
+
+async function saveNl() {
+    const nl = S.nl;
+    const incomplete = nlIncomplete(nl);
+    if (incomplete) { toast('error', t('Incomplete zone'), incomplete); return; }
     const lk = lockdownInfo(nl);
     if (lk && lk.activeNow && S.source === 'live') {
         if (!await confirmDialog(t('Lockdown will start immediately'), t("The current time is inside a blocked zone. The kid's computer will shut down within about 15 seconds after saving."), { okLabel: t('Save anyway'), danger: true, icon: 'warn' })) return;
@@ -2845,9 +2986,265 @@ async function uploadConfig(file) {
 }
 
 /* =====================================================================
+ * TV — kids on the Android TV launcher. The server keeps this data itself,
+ * so nothing here is queued and it works while the kid's computer is off.
+ * ===================================================================== */
+const TV_APPS = {
+    'com.google.android.youtube.tv': 'YouTube',
+    'com.google.android.youtube.tvkids': 'YouTube Kids',
+    'com.netflix.ninja': 'Netflix',
+    'com.amazon.amazonvideo.livingroom': 'Prime Video',
+    'com.disney.disneyplus': 'Disney+',
+    'com.spotify.tv.android': 'Spotify',
+    'com.plexapp.android': 'Plex',
+    'org.jellyfin.androidtv': 'Jellyfin',
+    'org.videolan.vlc': 'VLC',
+    'org.xbmc.kodi': 'Kodi',
+};
+const TV_ONLINE = 90;   // a TV reports every 30 seconds while a kid watches
+const tvApp = name => (name === 'OVERALL' ? t('Whole TV') : TV_APPS[name] || name);
+const tvUser = name => (S.tv || []).find(u => u.name === name);
+const tvPath = name => `/tv/users/${encodeURIComponent(name)}`;
+const tvWhat = name => t('{name} on the TV', { name });
+
+async function loadTv() {
+    const seq = ++S.tvSeq;
+    let users = null, error = null;
+    try {
+        const r = await api('/tv/users');
+        if (r.ok) users = r.json.data;
+        else error = r.status === 404 ? t('This server has no TV support yet. Update PCV2 on the server.') : r.json.message || t('Server error {n}', { n: r.status });
+    } catch (e) { error = e.message; }
+    if (seq !== S.tvSeq) return;
+    if (users) S.tv = users;
+    S.tvError = error;
+    renderTv();
+}
+
+function renderTv() {
+    const err = S.tvError;
+    $('#tvError').classList.toggle('show', !!err);
+    $('#tvError').innerHTML = err ? `<div class="banner-text"><b>${t('Could not load the TV data')}</b><span>${esc(err)}</span></div>` : '';
+    const html = !S.tv ? (err ? '' : `<div class="card empty">${t('Loading…')}</div>`)
+        : S.tv.length ? S.tv.map(tvCardHtml).join('')
+        : `<div class="card empty"><b>${t('No kids on the TV yet')}</b>${t('Set TV_TOKEN on the server, enter it on the TV under Admin → PCV2 server, then add the kid here.')}</div>`;
+    renderOnce('tv', html, () => { $('#tvUsers').innerHTML = html; });
+}
+
+function tvLimit(u, app) {
+    const exceptions = {};
+    for (const e of u.exceptions) (exceptions[e.app_name] = exceptions[e.app_name] || []).push([e.exception_time, e.reason]);
+    return computeLimit(app, dayNameOf(u.date), u.limits, exceptions);
+}
+
+function tvCardHtml(u) {
+    const name = esc(u.name);
+    const lim = tvLimit(u, 'OVERALL');
+    const used = u.usage.OVERALL || 0;
+    const { remaining_seconds: left, reason, blocked_until: until, locks_at: locks } = u.now;
+    const level = left === null ? '' : levelFor(left, lim.unlimited ? 0 : lim.effective);
+    const watching = u.devices.some(d => d.active && d.seconds_ago < TV_ONLINE);
+
+    let chips = '';
+    if (reason === 'disabled') chips += `<span class="chip danger">${t('Paused')}</span>`;
+    else if (reason === 'lockdown') chips += `<span class="chip danger">${until ? t('Bedtime until {t}', { t: fmtTime(until * 1000) }) : t('Bedtime')}</span>`;
+    else if (reason === 'limit') chips += `<span class="chip danger">${t('Time is up')}</span>`;
+    else if (watching) chips += `<span class="chip ok"><span class="live-dot"></span>${t('Watching now')}</span>`;
+    if (locks && !reason) chips += `<span class="chip">${t('Bedtime starts at {t}', { t: fmtTime(locks * 1000) })}</span>`;
+    if (u.message) chips += `<span class="chip" style="white-space:normal">“${esc(u.message)}”</span>`;
+
+    const names = new Set([...Object.keys(u.limits), ...Object.keys(u.usage), ...u.exceptions.map(e => e.app_name)]);
+    names.delete('OVERALL');
+    const apps = [...names].sort((a, b) => (u.usage[b] || 0) - (u.usage[a] || 0) || tvApp(a).localeCompare(tvApp(b))).map(a => {
+        const l = tvLimit(u, a), s = u.usage[a] || 0;
+        const state = l.unlimited ? t('{a} used · no limit', { a: fmtDur(s) })
+            : l.effective <= 0 ? t('Blocked') : t('{a} used of {b}', { a: fmtDur(s), b: fmtDur(l.effective) });
+        return `<div class="tv-line"><div class="grow"><b>${esc(tvApp(a))}</b><div class="hint">${state}</div></div>
+            <button class="btn sm" data-action="tv-limit" data-user="${name}" data-app="${esc(a)}">${u.limits[a] ? t('Edit') : t('Set limit')}</button></div>`;
+    }).join('');
+
+    const changes = u.exceptions.map(e => {
+        const c = classifyEntry(e.exception_time);
+        const text = c.kind === 'set' ? t('Set to {v}', { v: fmtDur(c.value) }) : signed(c.value);
+        return `<div class="tv-line"><div class="grow"><b>${text}</b> · ${esc(tvApp(e.app_name))}${e.reason ? `<div class="hint">${esc(e.reason)}</div>` : ''}</div>
+            <button class="btn sm ghost" data-action="tv-undo" data-user="${name}" data-app="${esc(e.app_name)}" data-id="${e.id}">${t('Undo')}</button></div>`;
+    }).join('');
+
+    const tvs = u.devices.map(d => {
+        const on = d.active && d.seconds_ago < TV_ONLINE;
+        const seen = d.seconds_ago < TV_ONLINE ? t('just now') : fmtAgo(Date.now() - d.seconds_ago * 1000);
+        return `<div class="tv-line"><div class="grow"><b>${esc(d.device)}</b><div class="hint">${on && d.app ? esc(tvApp(d.app)) : t('last seen {t}', { t: seen })}</div></div></div>`;
+    }).join('') || `<p class="hint">${t('No TV has connected for this name yet. Check that it matches “Name in PCV2” on the TV.')}</p>`;
+
+    const btn = (action, label, kind = '', extra = '') => `<button class="btn sm ${kind}" data-action="${action}" data-user="${name}" ${extra}>${label}</button>`;
+    return `<div class="card tv-card">
+        <div class="app-head">
+            <div class="app-icon">${appInitial(u.name)}</div>
+            <div class="grow"><div class="app-name">${name}</div><div class="app-meta">${lim.unlimited ? t('{a} used · no limit', { a: fmtDur(used) }) : t('{a} used of {b}', { a: fmtDur(used), b: fmtDur(Math.max(0, lim.effective)) })}</div></div>
+            <div class="app-remaining ${level}"><div class="t num">${left === null ? t('Unlimited') : fmtDur(left < 60 ? left : left - left % 60)}</div>${left === null ? '' : `<div class="l">${t('left')}</div>`}</div>
+        </div>
+        ${lim.unlimited ? '' : `<div class="bar ${level}"><i style="width:${lim.effective > 0 ? Math.min(100, Math.round(used / lim.effective * 100)) : 100}%"></i></div>`}
+        ${chips ? `<div class="chips">${chips}</div>` : ''}
+        <div class="quick">
+            ${[900, 1800, 3600].map(v => btn('tv-quick', '+' + fmtDur(v).replace(/ 00.*/, ''), 'soft', `data-secs="${v}"`)).join('')}
+            ${btn('tv-extra', t('Other amount…'), 'ghost')}
+            <div class="spacer"></div>
+            ${btn('tv-pause', u.paused ? t('Resume TV') : t('Pause TV'), u.paused ? 'primary' : '')}
+        </div>
+        ${changes ? `<div><div class="tv-sub" style="margin-bottom:6px">${t('Changes for today')}</div>${changes}</div>` : ''}
+        <div><div class="tv-sub" style="margin-bottom:6px"><span>${t('Apps today')}</span>${btn('tv-limit', t('+ App limit'))}</div>${apps || `<p class="hint">${t('No apps used or limited yet.')}</p>`}</div>
+        <div><div class="tv-sub" style="margin-bottom:6px">${t('TVs')}</div>${tvs}</div>
+        <div class="tv-foot">
+            ${btn('tv-limit', t('Daily time…'), '', 'data-app="OVERALL"')}${btn('tv-bedtime', t('Bedtime…'))}${btn('tv-message', t('Message…'))}
+            <div class="spacer"></div>${btn('tv-delete', t('Delete'), 'ghost')}
+        </div>
+    </div>`;
+}
+
+const tvSave = (name, data) => mutate('PUT', tvPath(name), data, { what: tvWhat(name) });
+const tvExtra = (name, app, value, reason) => mutate('POST', `${tvPath(name)}/exceptions`, { app_name: app, exception_time: value, reason }, { what: tvWhat(name) });
+const saveActions = label => [{ label: t('Cancel'), value: null, kind: 'ghost' }, { label, value: 'save', kind: 'primary', submit: true }];
+
+async function tvAction(action, { user, app, secs, id }) {
+    if (action === 'tv-add') { tvAddDialog(); return; }
+    const u = tvUser(user);
+    if (!u) return;
+    switch (action) {
+        case 'tv-quick':
+            if (await confirmDialog(t('Add {v} for {app}?', { v: fmtDur(+secs), app: u.name }), t('Applies today only.'), { okLabel: t('Add {v}', { v: fmtDur(+secs) }), icon: 'gift' })) await tvExtra(u.name, 'OVERALL', +secs, null);
+            break;
+        case 'tv-extra': tvExtraDialog(u); break;
+        case 'tv-limit': tvLimitDialog(u, app); break;
+        case 'tv-bedtime': tvBedtimeDialog(u); break;
+        case 'tv-message': tvMessageDialog(u); break;
+        case 'tv-pause':
+            if (await (u.paused
+                ? confirmDialog(t('Resume the TV for {name}?', { name: u.name }), t('The usual limits and bedtime apply again.'), { okLabel: t('Resume') })
+                : confirmDialog(t('Pause the TV for {name}?', { name: u.name }), t('The TV closes for {name} within about 30 seconds and stays closed until you resume it.', { name: u.name }), { okLabel: t('Pause'), icon: 'warn' }))) await tvSave(u.name, { paused: !u.paused });
+            break;
+        case 'tv-undo':
+            if (await confirmDialog(t('Undo this change for {app}?', { app: tvApp(app) }), t('Applies today only.'), { okLabel: t('Undo') })) await mutate('DELETE', `${tvPath(u.name)}/exceptions/${id}`, undefined, { what: tvWhat(u.name) });
+            break;
+        case 'tv-delete':
+            if (await confirmDialog(t('Delete {name} from the TV list?', { name: u.name }), t('Limits, usage history and extra time are deleted. This cannot be undone. The account on the TV stays and falls back to its own offline limit.'), { okLabel: t('Delete'), danger: true })) await mutate('DELETE', tvPath(u.name), undefined, { what: tvWhat(u.name) });
+            break;
+    }
+}
+
+async function tvAddDialog() {
+    // The server stores names in lower case
+    const nameOf = form => form.kid.value.trim().toLowerCase();
+    const r = await openDialog({
+        title: t('Add kid'), subtitle: t('Total TV time per day. You can change single days later.'), icon: 'clock',
+        body: `<label class="field"><span>${t('Name')}</span><input class="input" name="kid" maxlength="64" autocomplete="off" autocapitalize="none">
+                <span class="hint">${t('Exactly as shown on the TV under “Name in PCV2”.')}</span></label>
+            <div class="field" style="margin-top:14px"><span>${t('Daily allowance')}</span>
+                <div class="hm"><input class="input" type="number" min="0" max="24" name="h" value="2"><small>${t('hours')}</small>
+                <input class="input" type="number" min="0" max="59" name="m" value="0"><small>${t('minutes')}</small></div></div>`,
+        actions: saveActions(t('Add')),
+        validate(form) {
+            const name = nameOf(form);
+            if (!name || name.includes('/')) return t('Enter a name of up to 64 characters, without “/”.');
+            if (tvUser(name)) return t('{name} already exists.', { name });
+            if (+form.m.value > 59 || +form.m.value < 0 || +form.h.value < 0 || readHm(form.h, form.m) > 86400) return t('Enter a time between 0 and 24 hours.');
+            return null;
+        },
+    });
+    if (r.value !== 'save') return;
+    const secs = readHm(r.form.h, r.form.m);
+    await tvSave(nameOf(r.form), { limits: { OVERALL: Object.fromEntries(DAYS.map(d => [d, secs])) } });
+}
+
+async function tvLimitDialog(u, app) {
+    const overall = app === 'OVERALL';
+    const existing = app && u.limits[app];
+    const suggest = [...new Set([...Object.keys(u.usage), ...Object.keys(TV_APPS)])].filter(a => a !== 'OVERALL' && !u.limits[a]);
+    const actions = saveActions(t('Save'));
+    if (existing && !overall) actions.unshift({ label: t('Remove limit'), value: 'remove', kind: 'ghost' });
+    const r = await openDialog({
+        title: overall ? t('Daily TV time for {name}', { name: u.name }) : app ? tvApp(app) : t('App limit for {name}', { name: u.name }),
+        subtitle: overall ? t('Total time on all TVs. The TV picks it up within about 30 seconds.') : t('Set how long the app may be used each day on the TV.'),
+        icon: 'clock', wide: true, actions,
+        body: `${app ? '' : `<label class="field" style="margin-bottom:14px"><span>${t('Application')}</span>
+                <input class="input mono" name="app" list="tvSuggest" placeholder="com.netflix.ninja" autocomplete="off" autocapitalize="none" maxlength="200">
+                <datalist id="tvSuggest">${suggest.map(a => `<option value="${esc(a)}">${esc(TV_APPS[a] || '')}</option>`).join('')}</datalist>
+                <span class="hint">${esc(t('Android package name. Apps {name} has used are suggested.', { name: u.name }))}</span></label>`}
+            ${dayRowsHtml(existing || (overall ? {} : null))}`,
+        onMount: mountDayRows,
+        validate(form) {
+            const name = app || form.app.value.trim();
+            if (!name) return t('Enter an application name.');
+            if (!app && u.limits[name]) return t('{app} already has a limit — edit it instead.', { app: tvApp(name) });
+            return checkDayRows(form);
+        },
+    });
+    if (!r.value) return;
+    // The server replaces all limits at once, so start from the newest ones
+    const limits = { ...(tvUser(u.name) || u).limits };
+    if (r.value === 'remove') delete limits[app];
+    else limits[app || r.form.app.value.trim()] = readDayRows(r.form);
+    await tvSave(u.name, { limits });
+}
+
+async function tvExtraDialog(u) {
+    const apps = ['OVERALL', ...Object.keys(u.limits).filter(a => a !== 'OVERALL')];
+    const r = await openDialog({
+        title: t('Change today’s time for {name}', { name: u.name }), subtitle: t('Applies today only.'), icon: 'gift',
+        body: `<label class="field"><span>${t('Application')}</span><select class="input" name="app">${apps.map(a => `<option value="${esc(a)}">${esc(tvApp(a))}</option>`).join('')}</select></label>
+            ${adjustHtml()}
+            <label class="field" style="margin-top:14px"><span>${t('Reason (optional)')}</span><input class="input" name="reason" placeholder="${t('Homework, birthday, good grades…')}" maxlength="120"></label>`,
+        actions: saveActions(t('Apply')),
+        onMount: form => mountAdjust(form, () => {}),
+        validate: checkAdjust,
+    });
+    if (r.value === 'save') await tvExtra(u.name, r.form.app.value, readAdjust(r.form), r.form.reason.value.trim() || null);
+}
+
+async function tvBedtimeDialog(u) {
+    S.tvNl = normalizeNl(u.night_lockdown);
+    let mode = u.night_lockdown === null ? 'pc' : S.tvNl.enabled ? 'own' : 'off';
+    const modes = [['pc', t('Like the computer')], ['own', t('Own times')], ['off', t('No bedtime')]];
+    const r = await openDialog({
+        title: t('Bedtime for {name}', { name: u.name }), subtitle: t('The TV closes inside blocked zones.'), icon: 'clock', wide: true,
+        body: `<div class="seg-ctl">${modes.map(([m, label]) => `<button type="button" data-bed="${m}">${label}</button>`).join('')}</div>
+            <p class="hint" data-bed-hint style="margin:12px 0"></p>
+            <div data-bed-own><label class="switch" style="margin-bottom:14px"><input type="checkbox" id="tvPerDay" ${S.tvNl.per_day ? 'checked' : ''}><span class="track"></span>${t('Different schedule per day')}</label>
+            <div id="tvNlEditors"></div></div>`,
+        actions: saveActions(t('Save')),
+        onMount(form) {
+            const show = () => {
+                form.querySelectorAll('[data-bed]').forEach(b => b.classList.toggle('on', b.dataset.bed === mode));
+                form.querySelector('[data-bed-own]').hidden = mode !== 'own';
+                form.querySelector('[data-bed-hint]').textContent = mode === 'pc' ? t('The TV follows the computer’s night lockdown.') : mode === 'off' ? t('The TV never closes at night. Daily time still applies.') : '';
+                S.tvNl.enabled = mode === 'own';
+                $('#tvNlEditors').innerHTML = nlEditorsHtml(S.tvNl);
+            };
+            form.querySelectorAll('[data-bed]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.bed; show(); }));
+            show();
+        },
+        validate() {
+            if (mode !== 'own') return null;
+            const scopes = S.tvNl.per_day ? Object.values(S.tvNl.days) : [S.tvNl.all_days];
+            if (!scopes.some(x => x.blocked.length)) return t('Add at least one blocked zone, or choose “No bedtime”.');
+            return nlIncomplete(S.tvNl);
+        },
+    });
+    if (r.value === 'save') await tvSave(u.name, { night_lockdown: mode === 'pc' ? null : S.tvNl });
+}
+
+async function tvMessageDialog(u) {
+    const r = await openDialog({
+        title: t('Message for {name}', { name: u.name }), subtitle: t('Shown on the TV instead of the standard text whenever it is closed. Leave empty for the standard text.'), icon: 'edit',
+        body: `<label class="field"><span>${t('Message')}</span><input class="input" name="message" maxlength="300" value="${esc(u.message || '')}" placeholder="${t('Dinner is ready!')}"></label>`,
+        actions: saveActions(t('Save')),
+    });
+    if (r.value === 'save') await tvSave(u.name, { message: r.form.message.value.trim() || null });
+}
+
+/* =====================================================================
  * Events
  * ===================================================================== */
-const TABS = ['overview', 'limits', 'exceptions', 'lockdown', 'usage', 'queue', 'settings'];
+const TABS = ['overview', 'limits', 'exceptions', 'lockdown', 'usage', 'tv', 'queue', 'settings'];
 function showTab(name, { push = true } = {}) {
     if (!TABS.includes(name)) name = 'overview';
     const changed = S.tab !== name;
@@ -2859,6 +3256,7 @@ function showTab(name, { push = true } = {}) {
     try { sessionStorage.setItem('pcv2.tab', name); } catch (e) { /* ignore */ }
     if (name === 'usage') { renderUsage(); loadUsageAll(); }
     if (name === 'exceptions') renderExceptions(true);
+    if (name === 'tv') { renderTv(); loadTv(); }
 }
 
 document.addEventListener('click', async e => {
@@ -2874,28 +3272,30 @@ document.addEventListener('click', async e => {
     const nlAdd = e.target.closest('[data-nl-add]');
     if (nlAdd) {
         const [key, type] = nlAdd.dataset.nlAdd.split('|');
-        const sch = key === 'all' ? S.nl.all_days : S.nl.days[key];
+        const nl = nlOf(nlAdd), sch = key === 'all' ? nl.all_days : nl.days[key];
         sch[type].push(type === 'blocked' ? ['22:00', '07:00'] : ['20:00', '21:00']);
-        setNlDirty(true); renderLockdown(); return;
+        nlChanged(nlAdd); return;
     }
     const nlDel = e.target.closest('[data-nl-del]');
     if (nlDel) {
         const [key, type, i] = nlDel.dataset.nlDel.split('|');
-        const sch = key === 'all' ? S.nl.all_days : S.nl.days[key];
+        const nl = nlOf(nlDel), sch = key === 'all' ? nl.all_days : nl.days[key];
         sch[type].splice(+i, 1);
-        setNlDirty(true); renderLockdown(); return;
+        nlChanged(nlDel); return;
     }
     const nlCopy = e.target.closest('[data-nl-copy]');
     if (nlCopy) {
-        const src = S.nl.days[nlCopy.dataset.nlCopy];
-        if (!await confirmDialog(t('Copy {day} to every day?', { day: t(nlCopy.dataset.nlCopy) }), t('All other days will get the same blocked and whitelisted zones. Nothing is saved until you press Save.'), { okLabel: t('Copy') })) return;
-        DAYS.forEach(d => { S.nl.days[d] = JSON.parse(JSON.stringify(src)); });
-        setNlDirty(true); renderLockdown(); return;
+        const nl = nlOf(nlCopy), src = nl.days[nlCopy.dataset.nlCopy];
+        // Inside the TV dialog there is no second dialog to ask with; Cancel undoes it
+        if (!nlCopy.closest('#dlg') && !await confirmDialog(t('Copy {day} to every day?', { day: t(nlCopy.dataset.nlCopy) }), t('All other days will get the same blocked and whitelisted zones. Nothing is saved until you press Save.'), { okLabel: t('Copy') })) return;
+        DAYS.forEach(d => { nl.days[d] = JSON.parse(JSON.stringify(src)); });
+        nlChanged(nlCopy); return;
     }
 
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const { action, app } = btn.dataset;
+    if (action.startsWith('tv-')) { tvAction(action, btn.dataset); return; }
     switch (action) {
         case 'new-limit': limitDialog(null); break;
         case 'edit-limit': limitDialog(app); break;
@@ -2942,23 +3342,22 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('change', e => {
     const t = e.target;
-    if ((t.dataset && t.dataset.nl) || t.id === 'nlEnabled' || t.id === 'nlPerDay') ensureNl();
+    if (t.id === 'nlEnabled' || t.id === 'nlPerDay') ensureNl();
     if (t.dataset && t.dataset.nl) {
         const [key, type, i, f] = t.dataset.nl.split('|');
-        const sch = key === 'all' ? S.nl.all_days : S.nl.days[key];
+        const nl = nlOf(t), sch = key === 'all' ? nl.all_days : nl.days[key];
         sch[type][+i][+f] = t.value;
-        setNlDirty(true);
-        S.rendered.nl = null;
-        renderLockdown();
+        nlChanged(t);
         return;
     }
     if (t.id === 'nlEnabled') { S.nl.enabled = t.checked; setNlDirty(true); S.rendered.nl = null; renderLockdown(); }
-    if (t.id === 'nlPerDay') {
-        S.nl.per_day = t.checked;
-        if (t.checked && DAYS.every(d => !S.nl.days[d].blocked.length && !S.nl.days[d].whitelist.length)) {
-            DAYS.forEach(d => { S.nl.days[d] = JSON.parse(JSON.stringify(S.nl.all_days)); });
+    if (t.id === 'nlPerDay' || t.id === 'tvPerDay') {
+        const nl = nlOf(t);
+        nl.per_day = t.checked;
+        if (t.checked && DAYS.every(d => !nl.days[d].blocked.length && !nl.days[d].whitelist.length)) {
+            DAYS.forEach(d => { nl.days[d] = JSON.parse(JSON.stringify(nl.all_days)); });
         }
-        setNlDirty(true); S.rendered.nl = null; renderLockdown();
+        nlChanged(t);
     }
     if (t.id === 'excDate') renderExceptions(true);
     if (t.id === 'usageDate') renderUsage();

@@ -142,6 +142,12 @@ class TvTest(unittest.TestCase):
                     {"night_lockdown": {"all_days": {"blocked": [["25:00", "07:00"]]}}}, {"paused": "yes"}, {"limit": {}}):
             self.assertEqual(self.put(**bad).status_code, 400, bad)
 
+    def test_devices_report_how_long_ago_they_were_seen(self):
+        self.sync(used=100, device="living room")
+        [device] = self.data(self.http.get("/api/tv/users/deniz", headers=PARENT))["devices"]
+        self.assertEqual((device["device"], device["active"], device["app"]), ("living room", True, "yt"))
+        self.assertLess(device["seconds_ago"], 5)
+
     def test_delete_user(self):
         self.sync(used=100)
         self.data(self.http.delete("/api/tv/users/deniz", headers=PARENT))
