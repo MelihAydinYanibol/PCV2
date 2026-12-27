@@ -109,7 +109,9 @@ class TvTest(unittest.TestCase):
         run = lambda u, now: evaluate(u, [], {}, now.date(), night, now)
         self.assertEqual(run(user, at(12, 0))["remaining_seconds"], 3600)
         self.assertEqual(run(user, at(21, 30))["remaining_seconds"], 1800)
+        self.assertEqual(run(user, at(12, 0))["locks_at"], int(at(22, 0).timestamp()))
         d = run(user, at(23, 0))
+        self.assertIsNone(d["locks_at"])
         self.assertEqual((d["allowed"], d["reason"]), (False, "lockdown"))
         # The end minute is still blocked, as on the computer
         self.assertEqual(d["blocked_until"], int(datetime(2026, 12, 29, 7, 1).timestamp()))

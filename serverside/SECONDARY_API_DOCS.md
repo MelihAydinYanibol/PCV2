@@ -136,12 +136,13 @@ opens nothing else.
 ```json
 {"status": "success", "data": {
   "server_date": "2026-12-27", "allowed": true, "remaining_seconds": 2340,
-  "reason": null, "message": null, "blocked_until": null,
+  "reason": null, "message": null, "blocked_until": null, "locks_at": 1798401600,
   "apps": {"com.netflix.ninja": {"remaining_seconds": 600}}}}
 ```
 
 `remaining_seconds` is `null` without a limit. It counts exceptions and the next night
-lockdown. `reason` is `limit`, `lockdown`, `disabled` (paused) or `null`. `blocked_until` is
+lockdown. `reason` is `limit`, `lockdown`, `disabled` (paused) or `null`. `locks_at` is
+the Unix time when the next lockdown starts, or `null`. `blocked_until` is
 the Unix time when a lockdown ends. An unknown user or a TV whose date is more than a day off
 gets `400`, and the TV then uses its own offline limit.
 

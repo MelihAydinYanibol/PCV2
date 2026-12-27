@@ -208,6 +208,7 @@ def evaluate(user, exceptions, usage, day, pc_lockdown, now=None):
         "reason": reason,
         "message": user["message"] if reason else None,
         "blocked_until": blocked_until,
+        "locks_at": int(lock["starts_at"].timestamp()) if lock["starts_at"] and not lock["active"] else None,
         "apps": {a: {"remaining_seconds": s} for a, s in sorted(apps.items()) if s is not None},
     }
 
