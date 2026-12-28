@@ -113,6 +113,102 @@ curl -H "Authorization: Bearer $DASHBOARD_API_TOKEN" http://YOUR_SERVER:5035/api
 `pc_reason` is `limit`, `lockdown` (lockdown starts before the limit runs out),
 `lockdown-active` or `null` (no limit). Times use this server's clock.
 
+## TV
+
+For the [Android TV launcher](https://github.com/MelihAydinYanibol/PCV2-AndroTVLauncher). The
+data is stored on this server, not on the kid's computer, so nothing here is ever queued.
+
+### For the launcher
+
+These, and the passkey endpoints below, accept `Authorization: Bearer <TV_TOKEN>`. That token
+opens nothing else.
+
+- `GET /api/tv/status`: connection test.
+- `POST /api/tv/presence`: who is signed in on the TV, for Home Assistant.
+- `POST /api/tv/sync`: reports usage and returns the time left. Sent every 30 seconds while a
+  kid watches. `usage` holds totals per day for that TV, so repeating a request is harmless,
+  and a total never goes down. With several TVs the kid's time is added together.
+
+```json
+{"user": "deniz", "device": "living-room", "date": "2026-12-27", "active": true, "app": "com.netflix.ninja",
+ "usage": {"2026-12-27": {"OVERALL": 1260, "com.netflix.ninja": 1200}}}
+```
+
+```json
+{"status": "success", "data": {
+  "server_date": "2026-12-27", "allowed": true, "remaining_seconds": 2340,
+  "reason": null, "message": null, "blocked_until": null, "locks_at": 1798401600,
+  "apps": {"com.netflix.ninja": {"remaining_seconds": 600}}}}
+```
+
+`remaining_seconds` is `null` without a limit. It counts exceptions and the next night
+lockdown. `reason` is `limit`, `lockdown`, `disabled` (paused) or `null`. `locks_at` is
+the Unix time when the next lockdown starts, or `null`. `blocked_until` is
+the Unix time when a lockdown ends. An unknown user or a TV whose date is more than a day off
+gets `400`, and the TV then uses its own offline limit.
+
+### Passkey sign-in
+
+Needs `PASSKEY_ORIGIN` and the `webauthn` package, otherwise the first call answers `409`.
+
+```
+POST   /api/tv/passkey/requests          {"kind": "login", "device"} or
+                                         {"kind": "register", "user_id", "name", "device"}
+                                         -> {"id", "url", "expires_in"}
+GET    /api/tv/passkey/requests/<id>     {"state": "waiting" | "expired"} or, once,
+                                         {"state": "done", "user_id"}
+DELETE /api/tv/passkey/requests/<id>     cancel
+DELETE /api/tv/passkey/users/<user_id>   remove all phones of a user
+```
+
+The TV shows `url` as a QR code. It leads to `/tv/pass/<token>`, which needs no sign-in: the token is
+random, works for three minutes and ends with the first accepted passkey. Each challenge is good for one
+try, and a fingerprint, face or screen lock is always required.
+
+### For Home Assistant
+
+`GET /api/tv/overview` also accepts `Authorization: Bearer <HA_TOKEN>`, a token that opens nothing else:
+
+```json
+{
+  "tvs": [{"device": "living-room", "user": "Deniz", "kid": true, "watching": true,
+           "app": "com.netflix.ninja", "signed_in_at": "2026-12-28T17:00:00+00:00", "watched_seconds": 1260,
+           "last_login": {"user": "Deniz", "device": "living-room", "at": "...", "until": null, "watched_seconds": 1260}}],
+  "kids": [{"name": "deniz", "allowed": true, "remaining_seconds": 2340, "reason": null, "used_seconds": 1260}],
+  "logins": [{"user": "Deniz", "device": "living-room", "at": "...", "until": null, "watched_seconds": 1260}]
+}
+```
+
+`user` is `null` while nobody is signed in, and `until` while that sign-in lasts. `logins` holds the newest 50;
+they are deleted after 90 days.
+
+### For the parent
+
+These need the dashboard sign-in or `DASHBOARD_API_TOKEN`. The dashboard's TV page uses them.
+
+```
+GET    /api/tv/users                          all kids (?date=YYYY-MM-DD for another day)
+GET    /api/tv/users/<name>                   settings, usage, exceptions, TVs, time left
+PUT    /api/tv/users/<name>                   create or change
+DELETE /api/tv/users/<name>                   delete, with all usage
+POST   /api/tv/users/<name>/exceptions        {"exception_time": 1800, "date"?, "app_name"?, "reason"?}
+DELETE /api/tv/users/<name>/exceptions/<id>
+```
+
+`PUT` takes any of these; what you leave out stays as it is:
+
+| Field | |
+|---|---|
+| `limits` | `{app: {day: seconds}}` like `timelimit.json`, with `OVERALL` and Android package names. Unset = no limit, `0` = blocked |
+| `night_lockdown` | same format as `PUT /api/nightlockdown`; `null` = follow the computer (default) |
+| `paused` | `true` closes the TV for this kid until you set it back |
+| `message` | shown on the TV instead of the standard text while it is closed |
+
+In `devices`, `seconds_ago` is the time since that TV last reported.
+
+As on the computer, an `exception_time` number adds or removes seconds, and text such as
+`"7200"` sets the limit for that day.
+
 ## Endpoints
 
 ### Standard API Endpoints (Proxy)

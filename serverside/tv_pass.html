@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>PCV2 TV</title>
+<style>
+:root { --bg: #f4f5f8; --surface: #fff; --border: #e3e6ec; --text: #1b1f29; --text-2: #5b6272; --accent: #4f5bd5; --accent-text: #fff; --danger: #d64545; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0f1117; --surface: #171a22; --border: #2a2f3b; --text: #e8eaf0; --text-2: #a5abba; --accent: #7c86f0; --accent-text: #0f1117; --danger: #f07070; } }
+* { box-sizing: border-box; margin: 0; }
+body { font-family: system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
+.card { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px 26px; text-align: center; }
+.icon { font-size: 52px; margin-bottom: 12px; }
+h1 { font-size: 1.35rem; }
+p { color: var(--text-2); margin: 10px 0 22px; line-height: 1.45; }
+button { width: 100%; min-height: 52px; border: 0; border-radius: 14px; font: inherit; font-weight: 600; background: var(--accent); color: var(--accent-text); }
+button:disabled { opacity: .5; }
+button[hidden] { display: none; }
+#note { margin: 16px 0 0; font-size: .92rem; color: var(--danger); min-height: 1.3em; }
+</style>
+</head>
+<body>
+<main class="card">
+    <div class="icon" id="icon">📺</div>
+    <h1 id="title">…</h1>
+    <p id="text"></p>
+    <button id="go" hidden></button>
+    <div id="note" role="alert"></div>
+</main>
+<script>
+const TEXT = {
+    en: {
+        login: 'Sign in on the TV?', loginText: d => `This signs you in on “${d}”. Continue only if you scanned the code on that TV yourself.`, loginGo: 'Sign in with passkey',
+        register: n => `Set up phone sign-in for ${n}`, registerText: d => `Saves a passkey on this phone. Next time, scan the code on “${d}” and approve with your fingerprint or face.`, registerGo: 'Create passkey',
+        done: 'Done', loginDone: 'The TV is signing you in.', registerDone: 'This phone can now sign in on the TV.',
+        expired: 'This code has expired', expiredText: 'Scan the new code on the TV.', unsupported: 'This browser can’t use passkeys. Open the page in Chrome, Samsung Internet or Safari.',
+        cancelled: 'Cancelled. You can try again.', unknown: 'The TV doesn’t know this passkey. Set it up in Admin on the TV first.', exists: 'This phone is already set up.', failed: 'That did not work. Try again.',
+    },
+    tr: {
+        login: 'TV’de oturum açılsın mı?', loginText: d => `“${d}” cihazında oturumunuzu açar. Yalnızca kodu o TV’den kendiniz okuttuysanız devam edin.`, loginGo: 'Geçiş anahtarıyla giriş yap',
+        register: n => `${n} için telefonla girişi kur`, registerText: d => `Bu telefona bir geçiş anahtarı kaydeder. Sonraki sefer “${d}” ekranındaki kodu okutup parmak iziniz veya yüzünüzle onaylayın.`, registerGo: 'Geçiş anahtarı oluştur',
+        done: 'Tamam', loginDone: 'TV oturumunuzu açıyor.', registerDone: 'Bu telefon artık TV’de oturum açabilir.',
+        expired: 'Bu kodun süresi doldu', expiredText: 'TV’deki yeni kodu okutun.', unsupported: 'Bu tarayıcı geçiş anahtarlarını desteklemiyor. Sayfayı Chrome, Samsung Internet veya Safari’de açın.',
+        cancelled: 'İptal edildi. Tekrar deneyebilirsiniz.', unknown: 'TV bu geçiş anahtarını tanımıyor. Önce TV’de Yönetici bölümünden kurun.', exists: 'Bu telefon zaten kurulu.', failed: 'Olmadı. Tekrar deneyin.',
+    },
+};
+const lang = (navigator.language || '').toLowerCase().startsWith('tr') ? 'tr' : 'en';
+document.documentElement.lang = lang;
+const t = TEXT[lang];
+const $ = id => document.getElementById(id);
+const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+function show(icon, title, text) {
+    $('icon').textContent = icon; $('title').textContent = title; $('text').textContent = text;
+    $('go').hidden = true; $('note').textContent = '';
+}
+
+async function post(path, body) {
+    const r = await fetch(location.pathname + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 410) { show('⌛', t.expired, t.expiredText); throw null; }
+    if (!r.ok) throw { code: j.message };
+    return j.data;
+}
+
+let ask;
+async function load() {
+    ask = await post('/options');
+    const login = ask.kind === 'login';
+    $('title').textContent = login ? t.login : t.register(ask.name);
+    $('text').textContent = login ? t.loginText(ask.device) : t.registerText(ask.device);
+    $('go').textContent = login ? t.loginGo : t.registerGo;
+    $('go').hidden = false;
+    if (!window.PublicKeyCredential) { $('go').hidden = true; $('note').textContent = t.unsupported; }
+}
+
+$('go').onclick = async () => {
+    $('go').disabled = true;
+    $('note').textContent = '';
+    const login = ask.kind === 'login', o = ask.options;
+    try {
+        o.challenge = bytes(o.challenge);
+        let c;
+        if (login) {
+            c = await navigator.credentials.get({ publicKey: o });
+        } else {
+            o.user.id = bytes(o.user.id);
+            (o.excludeCredentials || []).forEach(x => { x.id = bytes(x.id); });
+            c = await navigator.credentials.create({ publicKey: o });
+        }
+        const r = c.response, response = { clientDataJSON: b64(r.clientDataJSON) };
+        if (login) {
+            response.authenticatorData = b64(r.authenticatorData);
+            response.signature = b64(r.signature);
+            if (r.userHandle) response.userHandle = b64(r.userHandle);
+        } else {
+            response.attestationObject = b64(r.attestationObject);
+        }
+        await post('/verify', { id: c.id, rawId: b64(c.rawId), type: c.type, response });
+        show('✅', t.done, login ? t.loginDone : t.registerDone);
+    } catch (e) {
+        if (!e) return; // expired, already shown
+        const note = e.name === 'NotAllowedError' ? t.cancelled : e.name === 'InvalidStateError' ? t.exists : e.code === 'unknown' ? t.unknown : t.failed;
+        try { await load(); $('note').textContent = note; } catch (_) { /* expired */ }
+    } finally {
+        $('go').disabled = false;
+    }
+};
+load().catch(e => { if (e) $('note').textContent = t.failed; });
+</script>
+</body>
+</html>

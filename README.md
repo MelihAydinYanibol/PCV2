@@ -36,12 +36,16 @@ ParentalControlsV2/
 │   ├── nightlockdown.json    # Night lockdown blocked/whitelisted zones
 │   └── used_exceptions.json  # Tracking of used exceptions
 │
+├── custom_components/pcv2/  # Home Assistant integration (TV sensors)
 ├── serverside/              # Central dashboard and proxy
 │   ├── secondary_api.py     # Buffering proxy API (PORT 5035)
 │   ├── auth.py               # Password sign-in, sessions, security headers
 │   ├── login.html            # Sign-in page
 │   ├── widget.html           # Embeddable widget for homelab dashboards (/widget)
 │   ├── widget.py             # Read-only summary behind /api/widget/data
+│   ├── tv.py                 # Endpoints for the Android TV launcher (/api/tv/*)
+│   ├── tv_passkeys.py        # Passkey sign-in on the TV by QR code
+│   ├── tv_pass.html          # The page a phone opens from that QR code
 │   ├── .env.example          # Copy to .env and set DASHBOARD_PASSWORD + PRIMARY_API_TOKEN
 │   ├── dashboard.html        # Web dashboard UI
 │   ├── requirements.txt       # Python dependencies
@@ -251,6 +255,48 @@ fields, so Homepage's `customapi` widget can show them directly:
 
 The dashboard also accepts deep links: `/?action=exception&app=chrome.exe&secs=900` opens the
 exception dialog prefilled (it still has to be confirmed).
+
+## 📺 Android TV
+
+[PCV2 TV](https://github.com/MelihAydinYanibol/PCV2-AndroTVLauncher) is a home screen for
+Android / Google TV with user accounts. Kid accounts get their TV time from this server. TV
+time is separate from computer time and works while the kid's computer is off.
+
+1. Set `TV_TOKEN` in `serverside/.env`, restart the server, and enter the same token on the TV
+   under Admin → API token.
+2. Open **TV** in the dashboard and add the kid with the name shown on the TV under *Name in PCV2*.
+
+There you set the daily time and app limits, give extra time for today, pause the TV, choose a
+bedtime (the computer's night lockdown, own times or none) and write the message shown while the
+TV is closed.
+
+To sign in on the TV by scanning a QR code (a passkey in Samsung Pass, Google Password Manager,
+iPhone...), set `PASSKEY_ORIGIN` in `serverside/.env` to this server's `https://` address. It has to
+be a domain name; phones don't allow passkeys on plain HTTP or an IP address.
+
+### Home Assistant
+
+Shows on Home Assistant who is watching which TV, for how long, who signed in when, and how much TV
+time each kid has left.
+
+1. Set `HA_TOKEN` in `serverside/.env` to a long random text and restart the server. This token can only
+   read these sensors.
+2. In Home Assistant, install the integration with [HACS](https://hacs.xyz): ⋮ → *Custom repositories*, add
+   `https://github.com/MelihAydinYanibol/PCV2` as *Integration*, and download PCV2. Or copy
+   `custom_components/pcv2` into Home Assistant's `config/custom_components` folder.
+3. Restart Home Assistant, then add **PCV2** under Settings → Devices & services, with this server's
+   address and the token.
+
+| | |
+|---|---|
+| Every TV | *Who's watching* (or Nobody), *Watching for* (minutes with an app open since the sign-in), *Last sign-in* and *Last sign-in time* |
+| Every kid | *TV time left* and *TV time used today*, in minutes. Time left is unknown on a day without a limit |
+
+*Who's watching* also has the attributes `watching`, `kid`, `app` (kids only) and `signed_in_at`; *Last sign-in* has the ten
+`recent` ones. New TVs and kids appear by themselves. The numbers are up to about a minute old. It needs PCV2
+TV 1.3.0 or newer, and Home Assistant 2024.12 or newer.
+
+All endpoints are in [serverside/SECONDARY_API_DOCS.md](serverside/SECONDARY_API_DOCS.md#tv).
 
 ## 📚 API Documentation
 

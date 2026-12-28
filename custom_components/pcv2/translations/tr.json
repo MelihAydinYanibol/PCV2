@@ -1,0 +1,52 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PCV2",
+        "description": "Önce PCV2’nin serverside/.env dosyasında HA_TOKEN ayarlayın ve sunucuyu yeniden başlatın.",
+        "data": {
+          "url": "Sunucu adresi",
+          "token": "Anahtar"
+        },
+        "data_description": {
+          "url": "Örneğin http://192.168.1.10:5035",
+          "token": "HA_TOKEN değeri. Yalnızca bu sensörleri okuyabilir."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Sunucuya ulaşılamıyor.",
+      "invalid_auth": "Sunucu anahtarı kabul etmedi. HA_TOKEN ayarlı mı ve sunucu yeniden başlatıldı mı?",
+      "not_pcv2": "Bu sunucuda PCV2 TV desteği yok veya sürümü eski."
+    },
+    "abort": {
+      "already_configured": "Bu sunucu zaten eklenmiş.",
+      "reconfigure_successful": "Kaydedildi."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "user": {
+        "name": "Kim izliyor",
+        "state": {
+          "nobody": "Kimse"
+        }
+      },
+      "watched": {
+        "name": "İzleme süresi"
+      },
+      "last_login": {
+        "name": "Son giriş"
+      },
+      "last_login_at": {
+        "name": "Son giriş zamanı"
+      },
+      "time_left": {
+        "name": "Kalan TV süresi"
+      },
+      "used_today": {
+        "name": "Bugün kullanılan TV süresi"
+      }
+    }
+  }
+}

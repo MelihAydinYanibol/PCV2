@@ -3,3 +3,4 @@ flask_compress==1.23
 python-dotenv==1.2.2
 Requests==2.33.0
 urllib3==2.6.3
+webauthn==3.1.0
