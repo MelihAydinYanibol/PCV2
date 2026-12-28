@@ -21,7 +21,8 @@ Password authentication for the secondary API and web dashboard.
   another site's iframe (``WIDGET_FRAME_ANCESTORS``). It contains no data
   itself; its data endpoint needs a sign-in or the read-only ``WIDGET_TOKEN``.
 * The Android TV launcher uses ``Authorization: Bearer <TV_TOKEN>``, which only
-  opens the endpoints it needs (``/api/tv/status``, ``/sync`` and ``/passkey/*``).
+  opens the endpoints it needs (``/api/tv/status``, ``/sync``, ``/presence`` and ``/passkey/*``).
+* ``HA_TOKEN`` lets Home Assistant read ``/api/tv/overview`` and nothing else.
 * ``/tv/pass/<token>`` is the page a phone opens from the TV's QR code. It needs no
   sign-in: the token is random, short-lived and only good for one passkey check.
 """
@@ -54,8 +55,10 @@ PUBLIC_PATHS = {"/login", "/favicon.ico", "/widget"}
 # Read-only endpoints the widget token may call
 WIDGET_PATHS = {"/api/widget/data"}
 # Endpoints the TV token may call
-TV_PATHS = {"/api/tv/status", "/api/tv/sync"}
+TV_PATHS = {"/api/tv/status", "/api/tv/sync", "/api/tv/presence"}
 TV_PREFIX = "/api/tv/passkey/"
+# Read-only endpoint the Home Assistant token may call
+HA_PATHS = {"/api/tv/overview"}
 # The page behind the TV's QR code, for phones that aren't signed in
 PHONE_PREFIX = "/tv/pass/"
 
@@ -88,6 +91,10 @@ class Auth:
         self.tv_token_digest = _sha256(tv_token) if tv_token else None
         if tv_token and len(tv_token) < 16:
             print("[AUTH] WARNING: TV_TOKEN is short. Use a long random value.")
+        ha_token = os.getenv("HA_TOKEN") or None
+        self.ha_token_digest = _sha256(ha_token) if ha_token else None
+        if ha_token and len(ha_token) < 16:
+            print("[AUTH] WARNING: HA_TOKEN is short. Use a long random value.")
         # Who may show /widget in an iframe, e.g. "https://home.example.com http://192.168.1.10:3000"
         self.widget_ancestors = " ".join(
             a for a in (os.getenv("WIDGET_FRAME_ANCESTORS") or "*").replace(",", " ").split()
@@ -294,6 +301,8 @@ class Auth:
         if path in WIDGET_PATHS and request.method == "GET" and self._check_widget_key():
             return None
         if (path in TV_PATHS or path.startswith(TV_PREFIX)) and self.tv_token_digest and self._check_bearer(self.tv_token_digest):
+            return None
+        if path in HA_PATHS and request.method == "GET" and self.ha_token_digest and self._check_bearer(self.ha_token_digest):
             return None
         if path.startswith("/api/"):
             return jsonify({"status": "error", "message": "Sign-in required", "auth": "required"}), 401

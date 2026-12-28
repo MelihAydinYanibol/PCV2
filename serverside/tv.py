@@ -15,7 +15,8 @@ while the kid's computer is off.
 
 import json
 import sqlite3
-from datetime import date as Date, datetime, timedelta
+import time
+from datetime import date as Date, datetime, timedelta, timezone
 
 from flask import Blueprint, jsonify, request
 
@@ -24,6 +25,8 @@ from widget import DAYS, compute_limit, lockdown_info
 OVERALL = "OVERALL"
 DAY_SECONDS = 24 * 60 * 60
 KEEP_USAGE_DAYS = 90
+KEEP_LOGIN_DAYS = 90
+PRESENCE_SECONDS = 150  # a TV reports every 60 seconds while somebody is signed in
 ACCEPT_USAGE_DAYS = 31  # how old a day delivered late by a TV may be
 
 
@@ -132,6 +135,11 @@ class Store:
             db.execute("""CREATE TABLE IF NOT EXISTS tv_devices (
                 user TEXT NOT NULL, device TEXT NOT NULL, last_seen TEXT NOT NULL,
                 active INTEGER NOT NULL, app TEXT, PRIMARY KEY (user, device))""")
+            # One row per sign-in on a TV, adults included. Times are Unix seconds.
+            db.execute("""CREATE TABLE IF NOT EXISTS tv_logins (
+                session TEXT PRIMARY KEY, device TEXT NOT NULL, user TEXT NOT NULL, pcv2_user TEXT,
+                at INTEGER NOT NULL, last_seen INTEGER NOT NULL, watched INTEGER NOT NULL,
+                watching INTEGER NOT NULL, ended INTEGER NOT NULL DEFAULT 0)""")
 
     def db(self):
         """Use as ``with store.db() as db``: commits, or rolls back on an error, and closes."""
@@ -271,6 +279,73 @@ def init_tv(app, db_path, pc_lockdown):
             usage = store.usage(db, name, day.isoformat())
         return ok({"server_date": server_day.isoformat(), **evaluate(user, exceptions, usage, day, pc_lockdown())})
 
+    def seconds(data, key):
+        value = data.get(key, 0)
+        if type(value) is not int or not 0 <= value <= 365 * DAY_SECONDS:
+            raise BadRequest(f"{key} must be whole seconds")
+        return value
+
+    @tv.post("/presence")
+    def presence():
+        """Who is signed in on this TV right now; without "user" nobody is."""
+        data = body()
+        device = str(data.get("device") or "tv").strip()[:64]
+        now = int(time.time())
+        with store.db() as db:
+            if not data.get("user"):
+                db.execute("UPDATE tv_logins SET ended = 1, watching = 0, last_seen = ? WHERE device = ? AND ended = 0 AND last_seen >= ?",
+                           (now, device, now - PRESENCE_SECONDS))
+                db.execute("UPDATE tv_logins SET ended = 1, watching = 0 WHERE device = ? AND ended = 0", (device,))
+                return ok({})
+            session = str(data.get("session") or "")
+            if not 8 <= len(session) <= 64:
+                raise BadRequest("session must be a random text of 8 to 64 characters")
+            user = str(data["user"]).strip()[:64]
+            pcv2_user = _name(data["pcv2_user"]) if data.get("pcv2_user") else None
+            db.execute("UPDATE tv_logins SET ended = 1, watching = 0 WHERE device = ? AND session != ? AND ended = 0", (device, session))
+            # An age instead of a time, so a wrong clock on the TV doesn't matter
+            db.execute(
+                """INSERT INTO tv_logins (session, device, user, pcv2_user, at, last_seen, watched, watching) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT (session) DO UPDATE SET last_seen = excluded.last_seen, watched = excluded.watched, watching = excluded.watching""",
+                (session, device, user, pcv2_user, now - seconds(data, "seconds"), now, seconds(data, "watched"), int(bool(data.get("watching")))))
+            db.execute("DELETE FROM tv_logins WHERE last_seen < ?", (now - KEEP_LOGIN_DAYS * DAY_SECONDS,))
+        return ok({})
+
+    # ---- for Home Assistant (HA_TOKEN is enough)
+    @tv.get("/overview")
+    def overview():
+        now, today = int(time.time()), Date.today()
+
+        def iso(ts):
+            return datetime.fromtimestamp(ts, timezone.utc).isoformat()
+
+        def signed_in(row):
+            return not row["ended"] and row["last_seen"] >= now - PRESENCE_SECONDS
+
+        def login(row):
+            return {"user": row["user"], "device": row["device"], "at": iso(row["at"]), "watched_seconds": row["watched"],
+                    "until": None if signed_in(row) else iso(row["last_seen"])}
+
+        with store.db() as db:
+            tvs = []
+            for row in db.execute("SELECT *, MAX(at) FROM tv_logins GROUP BY device ORDER BY device").fetchall():
+                here = signed_in(row)
+                app_row = here and row["watching"] and row["pcv2_user"] and db.execute(
+                    "SELECT app FROM tv_devices WHERE user = ? AND device = ?", (row["pcv2_user"], row["device"])).fetchone()
+                tvs.append({
+                    "device": row["device"], "user": row["user"] if here else None, "kid": bool(here and row["pcv2_user"]),
+                    "signed_in_at": iso(row["at"]) if here else None, "watched_seconds": row["watched"] if here else 0,
+                    "watching": bool(here and row["watching"]), "app": app_row["app"] if app_row else None,
+                    "last_login": login(row),
+                })
+            kids = []
+            for name in [r["name"] for r in db.execute("SELECT name FROM tv_users ORDER BY name").fetchall()]:
+                info = details(db, store.user(db, name), today)
+                kids.append({"name": name, "used_seconds": info["usage"].get(OVERALL, 0),
+                             **{k: info["now"][k] for k in ("allowed", "remaining_seconds", "reason")}})
+            logins = [login(r) for r in db.execute("SELECT * FROM tv_logins ORDER BY at DESC LIMIT 50")]
+        return ok({"tvs": tvs, "kids": kids, "logins": logins})
+
     # ---- for the parent (dashboard sign-in or DASHBOARD_API_TOKEN)
     def details(db, user, day):
         now = datetime.now()
@@ -336,6 +411,7 @@ def init_tv(app, db_path, pc_lockdown):
             if not store.user(db, name):
                 return missing("TV user")
             db.execute("DELETE FROM tv_users WHERE name = ?", (name,))
+            db.execute("DELETE FROM tv_logins WHERE pcv2_user = ?", (name,))
             for table in ("tv_exceptions", "tv_usage", "tv_devices"):
                 db.execute(f"DELETE FROM {table} WHERE user = ?", (name,))
         return ok({"deleted": name})

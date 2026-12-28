@@ -1,0 +1,52 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PCV2",
+        "description": "Set HA_TOKEN in PCV2's serverside/.env first and restart it.",
+        "data": {
+          "url": "Server address",
+          "token": "Token"
+        },
+        "data_description": {
+          "url": "For example http://192.168.1.10:5035",
+          "token": "The value of HA_TOKEN. It can only read these sensors."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Can't reach the server.",
+      "invalid_auth": "The server refused the token. Is HA_TOKEN set there, and was it restarted?",
+      "not_pcv2": "This server has no PCV2 TV support, or it is too old."
+    },
+    "abort": {
+      "already_configured": "This server is already set up.",
+      "reconfigure_successful": "Saved."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "user": {
+        "name": "Who's watching",
+        "state": {
+          "nobody": "Nobody"
+        }
+      },
+      "watched": {
+        "name": "Watching for"
+      },
+      "last_login": {
+        "name": "Last sign-in"
+      },
+      "last_login_at": {
+        "name": "Last sign-in time"
+      },
+      "time_left": {
+        "name": "TV time left"
+      },
+      "used_today": {
+        "name": "TV time used today"
+      }
+    }
+  }
+}

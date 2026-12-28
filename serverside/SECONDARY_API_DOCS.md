@@ -120,10 +120,11 @@ data is stored on this server, not on the kid's computer, so nothing here is eve
 
 ### For the launcher
 
-These two, and the passkey endpoints below, accept `Authorization: Bearer <TV_TOKEN>`. That token
+These, and the passkey endpoints below, accept `Authorization: Bearer <TV_TOKEN>`. That token
 opens nothing else.
 
 - `GET /api/tv/status`: connection test.
+- `POST /api/tv/presence`: who is signed in on the TV, for Home Assistant.
 - `POST /api/tv/sync`: reports usage and returns the time left. Sent every 30 seconds while a
   kid watches. `usage` holds totals per day for that TV, so repeating a request is harmless,
   and a total never goes down. With several TVs the kid's time is added together.
@@ -163,6 +164,23 @@ DELETE /api/tv/passkey/users/<user_id>   remove all phones of a user
 The TV shows `url` as a QR code. It leads to `/tv/pass/<token>`, which needs no sign-in: the token is
 random, works for three minutes and ends with the first accepted passkey. Each challenge is good for one
 try, and a fingerprint, face or screen lock is always required.
+
+### For Home Assistant
+
+`GET /api/tv/overview` also accepts `Authorization: Bearer <HA_TOKEN>`, a token that opens nothing else:
+
+```json
+{
+  "tvs": [{"device": "living-room", "user": "Deniz", "kid": true, "watching": true,
+           "app": "com.netflix.ninja", "signed_in_at": "2026-12-28T17:00:00+00:00", "watched_seconds": 1260,
+           "last_login": {"user": "Deniz", "device": "living-room", "at": "...", "until": null, "watched_seconds": 1260}}],
+  "kids": [{"name": "deniz", "allowed": true, "remaining_seconds": 2340, "reason": null, "used_seconds": 1260}],
+  "logins": [{"user": "Deniz", "device": "living-room", "at": "...", "until": null, "watched_seconds": 1260}]
+}
+```
+
+`user` is `null` while nobody is signed in, and `until` while that sign-in lasts. `logins` holds the newest 50;
+they are deleted after 90 days.
 
 ### For the parent
 

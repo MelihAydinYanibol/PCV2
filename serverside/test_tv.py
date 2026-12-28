@@ -15,6 +15,7 @@ TODAY = date.today().isoformat()
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 PARENT = {"Authorization": "Bearer parent-token"}
 TV = {"Authorization": "Bearer tv-token"}
+HA = {"Authorization": "Bearer ha-token"}
 
 
 def every_day(seconds):
@@ -26,7 +27,7 @@ class TvTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         env = {"DASHBOARD_PASSWORD": "a long passphrase", "DASHBOARD_API_TOKEN": "parent-token",
-               "TV_TOKEN": "tv-token", "AUTH_DISABLED": "false"}
+               "TV_TOKEN": "tv-token", "HA_TOKEN": "ha-token", "AUTH_DISABLED": "false"}
         patch = mock.patch.dict(os.environ, env)
         patch.start()
         self.addCleanup(patch.stop)
@@ -147,6 +148,48 @@ class TvTest(unittest.TestCase):
         [device] = self.data(self.http.get("/api/tv/users/deniz", headers=PARENT))["devices"]
         self.assertEqual((device["device"], device["active"], device["app"]), ("living room", True, "yt"))
         self.assertLess(device["seconds_ago"], 5)
+
+    def presence(self, code=200, **data):
+        self.data(self.http.post("/api/tv/presence", headers=TV, json={"device": "a", **data}), code)
+
+    def overview(self):
+        return self.data(self.http.get("/api/tv/overview", headers=HA))
+
+    def test_home_assistant_token_only_reads_the_overview(self):
+        self.assertEqual(self.http.get("/api/tv/overview", headers=HA).status_code, 200)
+        self.assertEqual(self.http.get("/api/tv/overview", headers=TV).status_code, 401)
+        for method, path in [("get", "/api/tv/users"), ("put", "/api/tv/users/deniz"), ("post", "/api/tv/sync"),
+                             ("post", "/api/tv/presence"), ("get", "/api/limits")]:
+            self.assertEqual(getattr(self.http, method)(path, headers=HA).status_code, 401, path)
+
+    def test_who_is_watching(self):
+        self.sync(used=600)
+        self.presence(session="session-1", user="Deniz", pcv2_user="deniz", seconds=300, watched=240, watching=True)
+        d = self.overview()
+        [tv] = d["tvs"]
+        self.assertEqual((tv["user"], tv["kid"], tv["watching"], tv["watched_seconds"], tv["app"]), ("Deniz", True, True, 240, "yt"))
+        age = datetime.now().astimezone() - datetime.fromisoformat(tv["signed_in_at"])
+        self.assertAlmostEqual(age.total_seconds(), 300, delta=5)
+        self.assertEqual(d["kids"], [{"name": "deniz", "used_seconds": 600, "allowed": True, "remaining_seconds": 3000, "reason": None}])
+        # Reports of the same sign-in don't add another one
+        self.presence(session="session-1", user="Deniz", pcv2_user="deniz", seconds=360, watched=300)
+        self.assertEqual(len(self.overview()["logins"]), 1)
+        self.presence()
+        [tv] = self.overview()["tvs"]
+        self.assertEqual((tv["user"], tv["watched_seconds"], tv["last_login"]["user"]), (None, 0, "Deniz"))
+        self.presence(session="session-2", user="Parent")
+        d = self.overview()
+        self.assertEqual((d["tvs"][0]["user"], d["tvs"][0]["kid"]), ("Parent", False))
+        self.assertEqual([(x["user"], x["until"] is None) for x in d["logins"]], [("Parent", True), ("Deniz", False)])
+
+    def test_a_tv_that_lost_power_is_not_watched_for_ever(self):
+        self.presence(session="session-1", user="Parent", watching=True)
+        with mock.patch("tv.time.time", return_value=datetime.now().timestamp() + 200):
+            self.assertIsNone(self.overview()["tvs"][0]["user"])
+
+    def test_bad_presence(self):
+        for bad in ({"user": "x"}, {"user": "x", "session": "session-1", "seconds": -1}, {"user": "x", "session": "session-1", "watched": "1"}):
+            self.assertEqual(self.http.post("/api/tv/presence", headers=TV, json=bad).status_code, 400, bad)
 
     def test_delete_user(self):
         self.sync(used=100)
